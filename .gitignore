@@ -1,0 +1,31 @@
+# Excluded platform / scratch directories
+/ios/
+/share/
+/tasks/
+/docs/superpowers/
+/.superpowers/
+
+# Root Flutter / build artifacts
+/build/
+**/build/
+**/.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+
+# Binaries, signing keys & local environment secrets
+*.apk
+*.aab
+*.ipa
+*.jks
+*.keystore
+**/key.properties
+**/local.properties
+**/env.json
+.env
+.env.*
+*.log
+*.iml
+.idea/
+.DS_Store
