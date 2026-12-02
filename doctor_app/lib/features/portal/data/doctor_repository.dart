@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/api_error.dart';
@@ -289,6 +291,37 @@ class DoctorRepository {
     }
   }
 
+  /// Resolves an 8x8 JaaS room string to `<appId>/<room>` (e.g. `vpaas-magic-cookie-.../APT-123456`).
+  /// Passing a bare room without the tenant `appId` prefix causes 8x8.vc to reject authentication.
+  static String resolveJaasRoom({
+    required String jwt,
+    required String room,
+    String? appId,
+  }) {
+    if (room.contains('/')) return room;
+    final resolvedAppId =
+        (appId != null && appId.isNotEmpty) ? appId : _jwtSubClaim(jwt);
+    if (resolvedAppId == null || resolvedAppId.isEmpty) {
+      throw const ApiException(
+        'The video room could not be resolved (missing JaaS app ID).',
+      );
+    }
+    return '$resolvedAppId/$room';
+  }
+
+  static String? _jwtSubClaim(String jwt) {
+    final parts = jwt.split('.');
+    if (parts.length != 3) return null;
+    try {
+      final payload =
+          utf8.decode(base64Url.decode(base64Url.normalize(parts[1])));
+      final decoded = jsonDecode(payload);
+      return decoded is Map ? Json.string(decoded['sub']) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Fetch JaaS moderator video token (`GET /doctor/appointments/:id/video-token`).
   Future<Map<String, String>> fetchVideoSession(String bookingId) async {
     try {
@@ -296,16 +329,24 @@ class DoctorRepository {
         '/doctor/appointments/${Uri.encodeComponent(bookingId)}/video-token',
       );
       final map = Json.map(res.data);
-      final session = Json.map(map?['session']) ?? map ?? const {};
+      final session =
+          Json.map(map?['session']) ?? Json.map(map?['data']) ?? map ?? const {};
       final jwt = Json.string(session['jwt']) ??
           Json.string(session['token']) ??
           '';
-      final roomName = Json.string(session['roomName']) ??
+      final rawRoom = Json.string(session['roomName']) ??
           Json.string(session['room']) ??
           '';
-      if (jwt.isEmpty || roomName.isEmpty) {
+      final appId =
+          Json.string(session['appId']) ?? Json.string(session['app_id']);
+      if (jwt.isEmpty || rawRoom.isEmpty) {
         throw const ApiException('Incomplete video session token from server.');
       }
+      final roomName = resolveJaasRoom(
+        jwt: jwt,
+        room: rawRoom,
+        appId: appId,
+      );
       return {'jwt': jwt, 'roomName': roomName};
     } catch (e) {
       throw ApiException.from(e);

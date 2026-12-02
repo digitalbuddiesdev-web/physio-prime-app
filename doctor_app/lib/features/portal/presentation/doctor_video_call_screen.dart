@@ -29,6 +29,8 @@ class _DoctorVideoCallScreenState extends ConsumerState<DoctorVideoCallScreen> {
   final JitsiMeet _jitsi = JitsiMeet();
   bool _loading = true;
   bool _inCall = false;
+  bool _joined = false;
+  bool _endHandled = false;
   String? _jwt;
   String? _roomName;
   String? _error;
@@ -37,6 +39,16 @@ class _DoctorVideoCallScreenState extends ConsumerState<DoctorVideoCallScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _prepareSession());
+  }
+
+  @override
+  void dispose() {
+    if (_inCall) {
+      try {
+        _jitsi.hangUp();
+      } catch (_) {}
+    }
+    super.dispose();
   }
 
   Future<void> _prepareSession() async {
@@ -50,6 +62,7 @@ class _DoctorVideoCallScreenState extends ConsumerState<DoctorVideoCallScreen> {
       final granted =
           perms.values.every((s) => s.isGranted || s.isLimited);
       if (!granted) {
+        if (!mounted) return;
         setState(() {
           _error =
               'Camera and microphone permissions are required to host video consultations.';
@@ -61,6 +74,7 @@ class _DoctorVideoCallScreenState extends ConsumerState<DoctorVideoCallScreen> {
       final session = await ref
           .read(doctorRepositoryProvider)
           .fetchVideoSession(widget.bookingId);
+      if (!mounted) return;
       setState(() {
         _jwt = session['jwt'];
         _roomName = session['roomName'];
@@ -76,7 +90,7 @@ class _DoctorVideoCallScreenState extends ConsumerState<DoctorVideoCallScreen> {
   }
 
   Future<void> _joinCall() async {
-    if (_jwt == null || _roomName == null) return;
+    if (_jwt == null || _roomName == null || _inCall) return;
     final user = ref.read(doctorAuthProvider).user;
     final options = JitsiMeetConferenceOptions(
       serverURL: 'https://8x8.vc',
@@ -92,7 +106,13 @@ class _DoctorVideoCallScreenState extends ConsumerState<DoctorVideoCallScreen> {
       featureFlags: {
         'welcomepage.enabled': false,
         'invite.enabled': false,
+        'add-people.enabled': false,
+        'calendar.enabled': false,
+        'live-streaming.enabled': false,
+        'recording.enabled': false,
+        'meeting-password.enabled': false,
         'prejoinpage.enabled': false,
+        'unsaferoomwarning.enabled': false,
         'pip.enabled': true,
       },
       userInfo: JitsiMeetUserInfo(
@@ -101,19 +121,64 @@ class _DoctorVideoCallScreenState extends ConsumerState<DoctorVideoCallScreen> {
       ),
     );
 
-    setState(() => _inCall = true);
-    await _jitsi.join(
-      options,
-      JitsiMeetEventListener(
-        conferenceTerminated: (_, _) => _onCallEnded(),
-        readyToClose: _onCallEnded,
-      ),
-    );
+    setState(() {
+      _inCall = true;
+      _joined = false;
+      _endHandled = false;
+      _error = null;
+    });
+
+    try {
+      final response = await _jitsi.join(
+        options,
+        JitsiMeetEventListener(
+          conferenceJoined: (_) {
+            _joined = true;
+          },
+          conferenceTerminated: (_, error) => _onCallEnded(error),
+          readyToClose: () => _onCallEnded(null),
+        ),
+      );
+      if (!response.isSuccess && mounted) {
+        setState(() {
+          _inCall = false;
+          _error = response.message ??
+              'Unable to start the video consultation. Please try again.';
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _inCall = false;
+        _error = ApiException.from(e).message;
+      });
+    }
   }
 
-  Future<void> _onCallEnded() async {
-    if (!mounted) return;
+  Future<void> _onCallEnded(Object? callError) async {
+    if (_endHandled || !mounted) return;
+    _endHandled = true;
     setState(() => _inCall = false);
+
+    // Never mark the appointment completed if the room failed or closed before joining.
+    if (!_joined) {
+      setState(() {
+        _error = callError != null
+            ? 'Video room error: $callError'
+            : 'The video room closed before the consultation started. Tap below to rejoin.';
+      });
+      return;
+    }
+
+    // If the connection dropped mid-call with an error, let the doctor rejoin without finalizing.
+    if (callError != null) {
+      setState(() {
+        _error =
+            'Connection interrupted ($callError). You can rejoin the consultation right away.';
+      });
+      return;
+    }
+
     try {
       await ref
           .read(doctorRepositoryProvider)
@@ -174,8 +239,14 @@ class _DoctorVideoCallScreenState extends ConsumerState<DoctorVideoCallScreen> {
                           ),
                           const SizedBox(height: 18),
                           ElevatedButton(
-                            onPressed: _prepareSession,
-                            child: const Text('Try Again'),
+                            onPressed: _jwt != null && _roomName != null
+                                ? _joinCall
+                                : _prepareSession,
+                            child: Text(
+                              _jwt != null && _roomName != null
+                                  ? 'Rejoin Video Room'
+                                  : 'Try Again',
+                            ),
                           ),
                         ],
                       )
@@ -207,7 +278,7 @@ class _DoctorVideoCallScreenState extends ConsumerState<DoctorVideoCallScreen> {
                           ),
                           const SizedBox(height: 8),
                           const Text(
-                            'You are joining with JaaS Moderator privileges. Ending the call will automatically mark the consultation completed.',
+                            'You are joining with JaaS Moderator privileges. Ending the call after joining will mark the consultation completed.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13,
@@ -227,11 +298,15 @@ class _DoctorVideoCallScreenState extends ConsumerState<DoctorVideoCallScreen> {
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                               ),
-                              onPressed: _joinCall,
+                              onPressed: _inCall ? null : _joinCall,
                               icon: const Icon(LucideIcons.video, size: 18),
-                              label: const Text(
-                                'Start Video Consultation Now',
-                                style: TextStyle(fontWeight: FontWeight.w800),
+                              label: Text(
+                                _inCall
+                                    ? 'Consultation Window Active...'
+                                    : 'Start Video Consultation Now',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
                           ),

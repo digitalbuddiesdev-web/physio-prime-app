@@ -106,7 +106,9 @@ class AppointmentModel {
       categoryId: Json.string(json['categoryId']) ?? Json.string(json['category_id']),
       mode: ConsultationMode.tryParse(Json.string(json['mode'])),
       date: Json.string(json['date']),
-      slot: Json.string(json['slot']),
+      slot: Json.string(json['slot']) ??
+          Json.string(json['timeSlot']) ??
+          Json.string(json['time_slot']),
       status: (Json.string(json['status']) ?? 'upcoming').toLowerCase(),
       paymentStatus: (Json.string(json['paymentStatus']) ?? 'pending').toLowerCase(),
       paymentMode: PaymentMode.tryParse(Json.string(json['paymentMode'])),

@@ -22,13 +22,21 @@ class VideoToken {
 
   factory VideoToken.fromResponse(dynamic body) {
     final json = Json.map(body);
-    final root = Json.map(json?['data']) ?? json;
-    final token = Json.string(root?['token']);
-    final room = Json.string(root?['roomName']);
-    if (token == null || room == null) {
-      throw const FormatException('Video token response is missing token or roomName');
+    final root = Json.map(json?['session']) ?? Json.map(json?['data']) ?? json;
+    final token = Json.string(root?['token']) ?? Json.string(root?['jwt']);
+    final rawRoom = Json.string(root?['roomName']) ?? Json.string(root?['room']);
+    final appId = Json.string(root?['appId']) ?? Json.string(root?['app_id']);
+    if (token == null || rawRoom == null) {
+      throw const FormatException('Video token response is missing token/jwt or roomName/room');
     }
-    return VideoToken(token: token, roomName: room, identity: Json.string(root?['identity']));
+    final room = (!rawRoom.contains('/') && appId != null && appId.isNotEmpty)
+        ? '$appId/$rawRoom'
+        : rawRoom;
+    return VideoToken(
+      token: token,
+      roomName: room,
+      identity: Json.string(root?['identity']),
+    );
   }
 }
 

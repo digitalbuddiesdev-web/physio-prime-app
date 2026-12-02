@@ -1,10 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:physio_prime_app/core/constants/api_constants.dart';
 import 'package:physio_prime_app/core/utils/ist_time.dart';
+import 'package:physio_prime_app/features/appointments/domain/appointment_model.dart';
 import 'package:physio_prime_app/features/auth/domain/user_model.dart';
 import 'package:physio_prime_app/features/booking/domain/booking_request_model.dart';
 import 'package:physio_prime_app/features/booking/domain/booking_response_model.dart';
 import 'package:physio_prime_app/features/booking/domain/slot_model.dart';
+import 'package:physio_prime_app/features/telehealth/services/jaas_video_service.dart';
 
 void main() {
   group('Live PhysioPrime API Contract Parity Tests', () {
@@ -110,6 +112,39 @@ void main() {
         paymentMode: PaymentMode.postpay,
       );
       expect(req.toJson()['patientRelation'], equals('Father'));
+    });
+
+    test('VideoToken parses live { session: { appId, room, jwt, url } } JaaS payload', () {
+      final token = VideoToken.fromResponse({
+        'session': {
+          'appId': 'vpaas-magic-cookie-live123',
+          'room': 'APT-654321',
+          'jwt': 'hdr.eyJzdWIiOiJ2cGFhcy1tYWdpYy1jb29raWUtbGl2ZTEyMyJ9.sig',
+          'url': 'https://8x8.vc/vpaas-magic-cookie-live123/APT-654321?jwt=abc',
+        },
+      });
+      expect(token.token, startsWith('hdr.'));
+      expect(token.roomName, equals('vpaas-magic-cookie-live123/APT-654321'));
+      expect(
+        JaasVideoService.resolveRoom(token),
+        equals('vpaas-magic-cookie-live123/APT-654321'),
+      );
+    });
+
+    test('AppointmentModel parses live timeSlot field when slot is absent', () {
+      final apt = AppointmentModel.tryParse({
+        'id': 'APT-654321',
+        'doctor': {'name': 'Dr. Aditi', 'slug': 'dr-aditi'},
+        'mode': 'online',
+        'date': '2026-12-02',
+        'timeSlot': '17:00-17:45',
+        'status': 'upcoming',
+        'paymentStatus': 'paid',
+        'videoJoinable': true,
+      });
+      expect(apt, isNotNull);
+      expect(apt!.slot, equals('17:00-17:45'));
+      expect(apt.canJoinVideo, isTrue);
     });
   });
 }

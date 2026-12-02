@@ -6,6 +6,7 @@ import 'package:physio_prime_doctor_app/core/router/router_state.dart';
 import 'package:physio_prime_doctor_app/features/auth/data/doctor_auth_repository.dart';
 import 'package:physio_prime_doctor_app/features/auth/presentation/doctor_login_screen.dart';
 import 'package:physio_prime_doctor_app/features/onboarding/presentation/permissions_screen.dart';
+import 'package:physio_prime_doctor_app/features/portal/data/doctor_repository.dart';
 import 'package:physio_prime_doctor_app/features/portal/domain/doctor_models.dart';
 import 'package:physio_prime_doctor_app/features/portal/presentation/doctor_overview_screen.dart';
 import 'package:physio_prime_doctor_app/features/portal/providers/doctor_portal_providers.dart';
@@ -58,6 +59,25 @@ void main() {
       expect(apt.isPostpay, isTrue);
       expect(apt.isSessionStarted, isTrue);
       expect(apt.formattedAddress, contains('Dharampeth'));
+    });
+
+    test('DoctorRepository.resolveJaasRoom scopes bare bookingId with JaaS appId', () {
+      const jwtWithSub = 'hdr.eyJzdWIiOiJ2cGFhcy1tYWdpYy1jb29raWUtOTk5In0.sig';
+      expect(
+        DoctorRepository.resolveJaasRoom(
+          jwt: jwtWithSub,
+          room: 'APT-123456',
+          appId: 'vpaas-magic-cookie-live',
+        ),
+        equals('vpaas-magic-cookie-live/APT-123456'),
+      );
+      expect(
+        DoctorRepository.resolveJaasRoom(
+          jwt: jwtWithSub,
+          room: 'APT-123456',
+        ),
+        equals('vpaas-magic-cookie-999/APT-123456'),
+      );
     });
 
     testWidgets('Doctor SplashScreen renders logo and DOCTOR PORTAL badge with motion',

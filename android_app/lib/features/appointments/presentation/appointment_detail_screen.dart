@@ -19,17 +19,34 @@ import 'review_modal.dart';
 
 /// Full appointment details with status-aware actions. Uses the latest copy
 /// from [appointmentsProvider] so changes after actions are reflected.
-class AppointmentDetailScreen extends ConsumerWidget {
+class AppointmentDetailScreen extends ConsumerStatefulWidget {
   final String appointmentId;
   final AppointmentModel? initial;
 
   const AppointmentDetailScreen({super.key, required this.appointmentId, this.initial});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final latest = ref.watch(appointmentByIdProvider(appointmentId));
+  ConsumerState<AppointmentDetailScreen> createState() => _AppointmentDetailScreenState();
+}
+
+class _AppointmentDetailScreenState extends ConsumerState<AppointmentDetailScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Refresh appointments on entry so time-sensitive flags like `videoJoinable`
+    // (which opens 15 minutes before the slot) are always current.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.invalidate(appointmentsProvider);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final latest = ref.watch(appointmentByIdProvider(widget.appointmentId));
     final listState = ref.watch(appointmentsProvider);
-    final appointment = latest ?? initial;
+    final appointment = latest ?? widget.initial;
     final topPadding = MediaQuery.paddingOf(context).top + kToolbarHeight;
 
     return Scaffold(
@@ -279,10 +296,13 @@ class _DetailBody extends ConsumerWidget {
           ),
         );
       } else {
+        final slotLabel = a.slot != null ? 'your ${a.slot} IST slot' : 'your scheduled slot';
         add(
-          const InfoBanner(
+          InfoBanner(
             icon: LucideIcons.video,
-            message: 'The video room opens when your physiotherapist starts the session. Pull down to refresh.',
+            message: !a.isPaid
+                ? 'Complete online payment first to unlock the video consultation room.'
+                : 'The video room opens 15 minutes before $slotLabel on ${IstTime.displayDate(a.date)} and closes when it ends. Pull down to refresh.',
           ),
         );
       }
