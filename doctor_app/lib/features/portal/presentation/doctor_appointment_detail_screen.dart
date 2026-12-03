@@ -1308,6 +1308,30 @@ class _DoctorAppointmentDetailScreenState
                         const SizedBox(height: 16),
                       ],
 
+                      // Appointment-Scoped Chat Button
+                      if (!apt.isCancelled) ...[
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: const Color(0xFF0891B2),
+                            side: const BorderSide(color: Color(0xFF0891B2)),
+                            minimumSize: const Size.fromHeight(48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          onPressed: () => context.push(
+                            '/appointment/${Uri.encodeComponent(apt.bookingId)}/chat',
+                            extra: apt,
+                          ),
+                          icon: const Icon(LucideIcons.messageSquare, size: 18),
+                          label: const Text(
+                            'Chat with Patient',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+
                       // 3. Prescription & EHR Section (Completed Appointments)
                       if (apt.isCompleted)
                         Container(

@@ -154,6 +154,15 @@ class AppointmentCard extends ConsumerWidget {
         _ActionChip(icon: LucideIcons.xCircle, label: 'Cancel', danger: true, onTap: () => showCancelModal(context, a)),
       );
     }
+    if (!a.isCancelled) {
+      actions.add(
+        _ActionChip(
+          icon: LucideIcons.messageSquare,
+          label: 'Chat',
+          onTap: () => context.push('/appointment-chat', extra: a),
+        ),
+      );
+    }
     if (a.isCompleted && !reviewed) {
       actions.add(
         _ActionChip(

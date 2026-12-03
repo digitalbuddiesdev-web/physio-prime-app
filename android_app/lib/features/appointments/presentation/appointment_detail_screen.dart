@@ -348,6 +348,15 @@ class _DetailBody extends ConsumerWidget {
         ),
       );
     }
+    if (!a.isCancelled) {
+      add(
+        SecondaryActionButton(
+          label: 'Chat with doctor',
+          icon: LucideIcons.messageSquare,
+          onPressed: () => context.push('/appointment-chat', extra: a),
+        ),
+      );
+    }
     if (a.isCancelled) {
       add(
         PrimaryActionButton(

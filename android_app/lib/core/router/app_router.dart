@@ -26,6 +26,7 @@ import '../../features/content/presentation/static_pages.dart';
 import '../../features/appointments/presentation/appointments_screen.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/appointments/domain/appointment_model.dart';
+import '../../features/appointments/presentation/appointment_chat_screen.dart';
 import '../../features/appointments/presentation/appointment_detail_screen.dart';
 import '../../features/booking/domain/booking_request_model.dart';
 import '../../features/booking/domain/booking_response_model.dart';
@@ -481,6 +482,26 @@ final appRouter = GoRouter(
           return const MissingRouteDataScreen(title: 'Appointment Details');
         }
         return AppointmentDetailScreen(appointmentId: id, initial: initial);
+      },
+    ),
+    GoRoute(
+      path: '/appointment-chat',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) {
+        final extra = state.extra;
+        final apt = extra is AppointmentModel ? extra : null;
+        final map = extra is Map ? extra : const {};
+        final id = apt?.id ??
+            (map['appointmentId'] ?? (extra is String ? extra : null) ?? state.uri.queryParameters['id'])
+                ?.toString();
+        if (id == null || id.isEmpty) {
+          return const MissingRouteDataScreen(title: 'Appointment Chat');
+        }
+        return AppointmentChatScreen(
+          appointmentId: id,
+          appointment: apt,
+          doctorName: apt?.doctor.name ?? map['doctorName']?.toString(),
+        );
       },
     ),
     GoRoute(

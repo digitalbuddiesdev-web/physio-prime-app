@@ -6,6 +6,7 @@ import '../../features/auth/presentation/doctor_login_screen.dart';
 import '../../features/auth/providers/doctor_auth_provider.dart';
 import '../../features/onboarding/presentation/permissions_screen.dart';
 import '../../features/portal/domain/doctor_models.dart';
+import '../../features/portal/presentation/doctor_appointment_chat_screen.dart';
 import '../../features/portal/presentation/doctor_appointment_detail_screen.dart';
 import '../../features/portal/presentation/doctor_appointments_screen.dart';
 import '../../features/portal/presentation/doctor_finance_screen.dart';
@@ -157,6 +158,20 @@ final appRouter = GoRouter(
           bookingId: id,
           initial: initial,
           openPrescription: openPrescription,
+        );
+      },
+    ),
+    GoRoute(
+      path: '/appointment/:bookingId/chat',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) {
+        final id = state.pathParameters['bookingId'] ?? '';
+        final initial = state.extra is DoctorAppointmentModel
+            ? state.extra as DoctorAppointmentModel
+            : null;
+        return DoctorAppointmentChatScreen(
+          bookingId: id,
+          appointment: initial,
         );
       },
     ),
