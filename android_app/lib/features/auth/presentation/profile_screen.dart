@@ -698,15 +698,18 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _buildSegmentedTabBar(),
         const SizedBox(height: 16),
 
-        // 3. Tab Content Card
-        IndexedStack(
-          index: _selectedTabIndex,
-          children: [
-            _buildTabPersonalProfile(user),
-            _buildTabDigitalPrescriptions(),
-            _buildTabNotifications(),
-            _buildTabPrivacySecurity(),
-          ],
+        // 3. Tab Content Card (sized to active tab only, avoiding blank space from taller tabs)
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 180),
+          child: KeyedSubtree(
+            key: ValueKey(_selectedTabIndex),
+            child: switch (_selectedTabIndex) {
+              0 => _buildTabPersonalProfile(user),
+              1 => _buildTabDigitalPrescriptions(),
+              2 => _buildTabNotifications(),
+              _ => _buildTabPrivacySecurity(),
+            },
+          ),
         ),
       ],
     );
