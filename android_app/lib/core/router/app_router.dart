@@ -14,6 +14,7 @@ import '../../features/doctors/presentation/doctor_detail_screen.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/providers/auth_provider.dart';
+import '../services/onboarding_service.dart';
 import '../../features/auth/presentation/forgot_password_screen.dart';
 import '../../features/auth/presentation/profile_screen.dart';
 import '../../features/content/presentation/caretaker_modal.dart';
@@ -70,6 +71,18 @@ const Set<String> _authRequiredBookingPaths = <String>{
   '/booking-success',
 };
 
+const Set<String> _publicPaths = <String>{
+  '/splash',
+  '/permissions',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/auth-callback',
+  '/privacy',
+  '/terms',
+  '/compliance',
+};
+
 final appRouter = GoRouter(
   navigatorKey: _rootNavigatorKey,
   initialLocation: '/splash',
@@ -85,16 +98,45 @@ final appRouter = GoRouter(
       }
       return null;
     }
-    // If already initialized and route is /splash without explicit force, return home
+
+    final container = ProviderScope.containerOf(context);
+    final status = container.read(authStateProvider).status;
+    final isAuthenticated = status == AuthStatus.authenticated;
+
+    // If already initialized and route is /splash without explicit force,
+    // send authenticated users home and unauthenticated users to sign in first.
     if (isSplash && state.uri.queryParameters['force'] != 'true') {
-      return '/';
+      return isAuthenticated ? '/' : '/login';
     }
-    if (_authRequiredBookingPaths.contains(state.matchedLocation)) {
-      final status = ProviderScope.containerOf(context).read(authStateProvider).status;
-      if (status != AuthStatus.authenticated) {
+
+    final loc = state.matchedLocation;
+    if (!isAuthenticated && !_publicPaths.contains(loc)) {
+      if (loc.isEmpty || loc == '/') {
+        return '/login';
+      }
+      if (_authRequiredBookingPaths.contains(loc)) {
         return "/login?from=${Uri.encodeComponent('/bookings')}";
       }
+      return '/login?from=${Uri.encodeComponent(loc)}';
     }
+
+    if (isAuthenticated && (loc == '/login' || loc == '/register')) {
+      final from = state.uri.queryParameters['from'];
+      final permsDone = container.read(onboardingServiceProvider).cachedPermissionsCompleted;
+      if (permsDone == false) {
+        final fromParam = (from != null &&
+                from.startsWith('/') &&
+                !_publicPaths.contains(from))
+            ? '?from=${Uri.encodeComponent(from)}'
+            : '';
+        return '/permissions$fromParam';
+      }
+      if (from != null && from.startsWith('/') && !_publicPaths.contains(from)) {
+        return from;
+      }
+      return '/';
+    }
+
     return null;
   },
   routes: [

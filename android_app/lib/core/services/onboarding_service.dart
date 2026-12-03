@@ -17,6 +17,9 @@ class OnboardingService {
   bool? _cachedPermissionsCompleted;
   bool? _cachedCoachMarksCompleted;
 
+  /// Synchronous read of the cached permissions state, or `null` if not yet loaded.
+  bool? get cachedPermissionsCompleted => _cachedPermissionsCompleted;
+
   OnboardingService({FlutterSecureStorage? storage})
       : _storage = storage ?? const FlutterSecureStorage();
 

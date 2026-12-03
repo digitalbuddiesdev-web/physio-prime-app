@@ -60,6 +60,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _checkAndStartTour({bool force = false}) async {
     if (!mounted) return;
+    if (ref.read(authStateProvider).status != AuthStatus.authenticated) return;
     final onboarding = ref.read(onboardingServiceProvider);
     if (!force) {
       final permsDone = await onboarding.hasCompletedPermissions();

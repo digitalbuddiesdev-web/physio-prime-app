@@ -111,13 +111,14 @@ void main() {
     expect(find.byType(MissingRouteDataScreen), findsOneWidget);
   });
 
-  testWidgets('logged-out / still renders Home', (tester) async {
+  testWidgets('logged-out / redirects to login', (tester) async {
     await pumpRouter(tester, authenticated: false);
 
     appRouter.go('/');
     await tester.pumpAndSettle();
 
-    expect(find.byType(HomeScreen), findsOneWidget);
+    expect(find.byType(LoginScreen), findsOneWidget);
+    expect(find.byType(HomeScreen), findsNothing);
   });
 
   testWidgets('unresolved auth does not allow booking routes', (tester) async {

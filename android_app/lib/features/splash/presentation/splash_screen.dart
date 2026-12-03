@@ -183,21 +183,28 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     final target = widget.targetLocation;
     final onboarding = ref.read(onboardingServiceProvider);
     final hasCompletedPerms = await onboarding.hasCompletedPermissions();
+    final isAuthenticated =
+        ref.read(authStateProvider).status == AuthStatus.authenticated;
 
     if (!mounted) return;
 
-    if (!hasCompletedPerms) {
-      final fromParam = (target != null &&
-              target.isNotEmpty &&
-              target != '/' &&
-              target != '/splash')
-          ? '?from=${Uri.encodeComponent(target)}'
-          : '';
-      context.go('/permissions$fromParam');
-    } else if (target != null &&
+    final hasValidTarget = target != null &&
         target.isNotEmpty &&
         target != '/' &&
-        target != '/splash') {
+        target != '/splash' &&
+        target != '/permissions' &&
+        target != '/login' &&
+        target != '/register';
+
+    if (!isAuthenticated) {
+      final fromParam =
+          hasValidTarget ? '?from=${Uri.encodeComponent(target)}' : '';
+      context.go('/login$fromParam');
+    } else if (!hasCompletedPerms) {
+      final fromParam =
+          hasValidTarget ? '?from=${Uri.encodeComponent(target)}' : '';
+      context.go('/permissions$fromParam');
+    } else if (hasValidTarget) {
       context.go(target);
     } else {
       context.go('/');

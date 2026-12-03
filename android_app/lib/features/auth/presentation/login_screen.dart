@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
+import '../../../core/services/onboarding_service.dart';
 import '../../../core/widgets/fluid_pressable.dart';
 import '../providers/auth_provider.dart';
 
@@ -65,6 +66,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _handleBack() {
+    final isAuthenticated =
+        ref.read(authStateProvider).status == AuthStatus.authenticated;
+    if (!isAuthenticated) {
+      if (context.canPop()) {
+        context.pop();
+      }
+      return;
+    }
+
+    final permsDone =
+        ref.read(onboardingServiceProvider).cachedPermissionsCompleted;
+    if (permsDone == false) {
+      final fromParam = (_returnTarget != null &&
+              _returnTarget!.isNotEmpty &&
+              _returnTarget != '/' &&
+              _returnTarget != '/splash' &&
+              _returnTarget != '/permissions')
+          ? '?from=${Uri.encodeComponent(_returnTarget!)}'
+          : '';
+      context.go('/permissions$fromParam');
+      return;
+    }
+
     if (_returnTarget != null) {
       context.go(_returnTarget!);
     } else if (context.canPop()) {
@@ -174,13 +198,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  IconButton(
-                    icon: const Icon(LucideIcons.chevronLeft, size: 24, color: Color(0xFF0F172A)),
-                    onPressed: _handleBack,
-                    splashRadius: 22,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                  ),
+                  if (context.canPop())
+                    IconButton(
+                      icon: const Icon(LucideIcons.chevronLeft, size: 24, color: Color(0xFF0F172A)),
+                      onPressed: _handleBack,
+                      splashRadius: 22,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(),
+                    )
+                  else
+                    const SizedBox(width: 24),
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [

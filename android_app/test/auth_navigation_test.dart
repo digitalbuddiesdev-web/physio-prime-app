@@ -1,11 +1,34 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:physio_prime_app/core/network/api_client.dart';
 import 'package:physio_prime_app/core/router/app_router.dart';
 import 'package:physio_prime_app/features/appointments/domain/appointment_model.dart';
 import 'package:physio_prime_app/features/appointments/providers/appointments_provider.dart';
+import 'package:physio_prime_app/features/auth/data/auth_repository.dart';
+import 'package:physio_prime_app/features/auth/domain/user_model.dart';
 import 'package:physio_prime_app/features/home/presentation/home_screen.dart';
 import 'package:physio_prime_app/features/dashboard/presentation/dashboard_screen.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+class _FakeAuthRepository extends AuthRepository {
+  _FakeAuthRepository() : super(ApiClient());
+
+  static final UserModel _user = UserModel.fromJson(<String, dynamic>{
+    'id': 'nav-test-user',
+    'email': 'nav@example.com',
+    'name': 'Nav User',
+  });
+
+  @override
+  bool get isAuthenticated => true;
+
+  @override
+  void listenAuthStateChanges(void Function(Session? session) onSessionChange) {}
+
+  @override
+  Future<UserModel> syncUserProfile() async => _user;
+}
 
 void main() {
   setUp(() {
@@ -22,6 +45,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
             appointmentsProvider.overrideWith((ref) => Future.value(<AppointmentModel>[])),
           ],
           child: MaterialApp.router(
@@ -52,6 +76,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
             appointmentsProvider.overrideWith((ref) => Future.value(<AppointmentModel>[])),
           ],
           child: MaterialApp.router(
@@ -76,6 +101,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
             appointmentsProvider.overrideWith((ref) => Future.value(<AppointmentModel>[])),
           ],
           child: MaterialApp.router(
