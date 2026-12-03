@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +10,8 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/api_error.dart';
 import '../../../core/widgets/frosted_glass.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../appointments/data/appointments_repository.dart';
+import '../../appointments/domain/appointment_model.dart';
 import '../../appointments/providers/appointments_provider.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../services/jaas_video_service.dart';
@@ -38,6 +42,10 @@ class _VideoCallScreenState extends ConsumerState<VideoCallScreen> {
   bool _endHandled = false;
   bool _finalized = false;
   bool _finalizing = false;
+  bool _endedByDoctor = false;
+  bool _checkingRemote = false;
+  Timer? _pollTimer;
+  AppointmentModel? _completedAppointment;
 
   late final JaasVideoService _service;
 
@@ -50,6 +58,7 @@ class _VideoCallScreenState extends ConsumerState<VideoCallScreen> {
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
     if (_phase == _CallPhase.inCall || _phase == _CallPhase.joining) {
       _service.hangUp();
     }
@@ -109,7 +118,9 @@ class _VideoCallScreenState extends ConsumerState<VideoCallScreen> {
           conferenceJoined: (_) {
             _joined = true;
             _set(_CallPhase.inCall);
+            _startRemoteCompletionPolling();
           },
+          participantLeft: (_) => _checkRemoteCompletion(),
           conferenceTerminated: (_, error) => _onTerminated(error),
           readyToClose: () => _onTerminated(null),
         ),
@@ -119,7 +130,47 @@ class _VideoCallScreenState extends ConsumerState<VideoCallScreen> {
     }
   }
 
+  void _startRemoteCompletionPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(
+      const Duration(seconds: 4),
+      (_) => _checkRemoteCompletion(),
+    );
+  }
+
+  Future<void> _checkRemoteCompletion() async {
+    if (!mounted || _phase != _CallPhase.inCall || _endHandled || _checkingRemote) {
+      return;
+    }
+    _checkingRemote = true;
+    try {
+      final list = await ref.read(appointmentsRepositoryProvider).getAppointments();
+      AppointmentModel? match;
+      for (final item in list) {
+        if (item.id == widget.appointmentId) {
+          match = item;
+          break;
+        }
+      }
+      if (match != null && match.isCompleted && mounted && !_endHandled) {
+        _endedByDoctor = true;
+        _completedAppointment = match;
+        _pollTimer?.cancel();
+        _endHandled = true;
+        _finalized = true;
+        ref.invalidate(appointmentsProvider);
+        await _service.hangUp();
+        _set(_CallPhase.ended);
+      }
+    } catch (_) {
+      // Ignore transient polling failures; next tick or termination handles it.
+    } finally {
+      _checkingRemote = false;
+    }
+  }
+
   void _onTerminated(Object? error) {
+    _pollTimer?.cancel();
     if (_endHandled || !mounted) return;
     _endHandled = true;
 
@@ -139,6 +190,7 @@ class _VideoCallScreenState extends ConsumerState<VideoCallScreen> {
   }
 
   Future<void> _finalize() async {
+    _pollTimer?.cancel();
     if (_finalized || _finalizing) return;
     _finalizing = true;
     if (mounted) {
@@ -162,10 +214,23 @@ class _VideoCallScreenState extends ConsumerState<VideoCallScreen> {
       } else {
         _finalizeError = apiErr.message;
       }
-    } finally {
-      _finalizing = false;
-      _set(_CallPhase.ended);
     }
+    if (mounted && _completedAppointment == null) {
+      try {
+        final list = await ref.read(appointmentsRepositoryProvider).getAppointments();
+        for (final item in list) {
+          if (item.id == widget.appointmentId) {
+            _completedAppointment = item;
+            if (item.isCompleted && _finalizeError == null) {
+              _endedByDoctor = true;
+            }
+            break;
+          }
+        }
+      } catch (_) {}
+    }
+    _finalizing = false;
+    _set(_CallPhase.ended);
   }
 
   Future<void> _leave() async {
@@ -238,16 +303,23 @@ class _VideoCallScreenState extends ConsumerState<VideoCallScreen> {
       case _CallPhase.finalizing:
         return const LoadingView(message: 'Wrapping up your consultation…');
       case _CallPhase.ended:
-        return _StatusView(
-          icon: _finalizeError == null ? LucideIcons.checkCircle2 : LucideIcons.alertTriangle,
-          title: 'Consultation ended',
-          message: _finalizeError == null
-              ? 'Thank you! Your prescription and notes will appear in your dashboard once shared by your physiotherapist.'
-              : 'The call ended, but we could not update the session status: $_finalizeError',
-          primaryLabel: _finalizeError == null ? 'Back to appointments' : 'Retry',
-          onPrimary: _finalizeError == null ? () => context.go('/appointments') : _finalize,
-          secondaryLabel: _finalizeError == null ? 'Go to history' : 'Back to appointments',
-          onSecondary: () => context.go(_finalizeError == null ? '/history' : '/appointments'),
+        if (_finalizeError != null) {
+          return _StatusView(
+            icon: LucideIcons.alertTriangle,
+            title: 'Consultation ended',
+            message: 'The call ended, but we could not update the session status: $_finalizeError',
+            primaryLabel: 'Retry',
+            onPrimary: _finalize,
+            secondaryLabel: 'Back to appointments',
+            onSecondary: () => context.go('/appointments'),
+          );
+        }
+        return _ConsultationCompletedView(
+          appointmentId: widget.appointmentId,
+          doctorName: widget.doctorName ?? _completedAppointment?.doctor.name,
+          endedByDoctor: _endedByDoctor,
+          alreadyReviewed: (_completedAppointment?.reviewed ?? false) ||
+              ref.watch(locallyReviewedAppointmentsProvider).contains(widget.appointmentId),
         );
       case _CallPhase.error:
         final error = _error;
@@ -411,6 +483,315 @@ class _StatusView extends StatelessWidget {
             ],
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ConsultationCompletedView extends ConsumerStatefulWidget {
+  final String appointmentId;
+  final String? doctorName;
+  final bool endedByDoctor;
+  final bool alreadyReviewed;
+
+  const _ConsultationCompletedView({
+    required this.appointmentId,
+    this.doctorName,
+    required this.endedByDoctor,
+    required this.alreadyReviewed,
+  });
+
+  @override
+  ConsumerState<_ConsultationCompletedView> createState() =>
+      _ConsultationCompletedViewState();
+}
+
+class _ConsultationCompletedViewState
+    extends ConsumerState<_ConsultationCompletedView> {
+  static const _minLength = 10;
+  static const _labels = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+
+  int _rating = 0;
+  final _commentCtrl = TextEditingController();
+  bool _submitting = false;
+  late bool _submitted = widget.alreadyReviewed;
+  String? _error;
+
+  @override
+  void dispose() {
+    _commentCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitRating() async {
+    if (_submitting || _submitted) return;
+    if (_rating < 1 || _rating > 5) {
+      setState(() => _error = 'Please select a star rating.');
+      return;
+    }
+    final comment = _commentCtrl.text.trim();
+    if (comment.length < _minLength) {
+      setState(
+        () => _error =
+            'Please write at least $_minLength characters about your consultation.',
+      );
+      return;
+    }
+
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      await ref.read(appointmentsRepositoryProvider).submitReview(
+            appointmentId: widget.appointmentId,
+            rating: _rating,
+            comment: comment,
+          );
+      final notifier =
+          ref.read(locallyReviewedAppointmentsProvider.notifier);
+      notifier.state = {...notifier.state, widget.appointmentId};
+      ref.invalidate(appointmentsProvider);
+      if (!mounted) return;
+      setState(() {
+        _submitting = false;
+        _submitted = true;
+      });
+      showAppSnack(context, 'Thank you! Your feedback has been submitted.');
+    } catch (e) {
+      if (!mounted) return;
+      final api = ApiException.from(e);
+      if (api.isConflict) {
+        final notifier =
+            ref.read(locallyReviewedAppointmentsProvider.notifier);
+        notifier.state = {...notifier.state, widget.appointmentId};
+        setState(() {
+          _submitting = false;
+          _submitted = true;
+        });
+        return;
+      }
+      setState(() {
+        _submitting = false;
+        _error = api.message;
+      });
+    }
+  }
+
+  void _skipForNow() {
+    showAppSnack(
+      context,
+      'You can rate this consultation anytime from My Appointments.',
+    );
+    context.go('/appointments');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final subtitle = widget.endedByDoctor
+        ? 'The doctor has ended the consultation and your consultation is completed.'
+        : 'Your consultation is completed. Your prescription and notes will appear in your dashboard once shared by your physiotherapist.';
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: AppColors.borderSoft),
+            ),
+            child: Column(
+              children: [
+                Container(
+                  width: 68,
+                  height: 68,
+                  decoration: const BoxDecoration(
+                    gradient: AppColors.brandGradient,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    LucideIcons.checkCircle2,
+                    color: Colors.white,
+                    size: 32,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Consultation Completed',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    color: AppColors.bodyText,
+                    height: 1.45,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (_submitted)
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppColors.borderSoft),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(LucideIcons.star, color: Color(0xFFF59E0B), size: 20),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Thank you for rating your consultation!',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.headingText,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  PrimaryActionButton(
+                    label: 'Back to appointments',
+                    onPressed: () => context.go('/appointments'),
+                  ),
+                  const SizedBox(height: 10),
+                  SecondaryActionButton(
+                    label: 'Go to history',
+                    onPressed: () => context.go('/history'),
+                  ),
+                ],
+              ),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AppColors.borderSoft),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    widget.doctorName != null
+                        ? 'Rate your session with ${widget.doctorName}'
+                        : 'Rate your consultation',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.headingText,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Your feedback helps us maintain top clinical quality.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B)),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 1; i <= 5; i++)
+                        IconButton(
+                          tooltip: '$i star${i == 1 ? '' : 's'}',
+                          iconSize: 36,
+                          onPressed: _submitting
+                              ? null
+                              : () => setState(() {
+                                    _rating = i;
+                                    _error = null;
+                                  }),
+                          icon: Icon(
+                            i <= _rating
+                                ? Icons.star_rounded
+                                : Icons.star_outline_rounded,
+                            color: i <= _rating
+                                ? const Color(0xFFF59E0B)
+                                : const Color(0xFFCBD5E1),
+                          ),
+                        ),
+                    ],
+                  ),
+                  SizedBox(
+                    height: 20,
+                    child: Text(
+                      _labels[_rating],
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.headingText,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _commentCtrl,
+                    enabled: !_submitting,
+                    maxLines: 3,
+                    maxLength: 1000,
+                    textCapitalization: TextCapitalization.sentences,
+                    onChanged: (_) {
+                      if (_error != null) setState(() => _error = null);
+                    },
+                    decoration: InputDecoration(
+                      hintText: 'How was your session? What helped most?',
+                      filled: true,
+                      fillColor: const Color(0xFFF8FAFC),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        borderSide: const BorderSide(color: AppColors.borderSoft),
+                      ),
+                    ),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      _error!,
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 14),
+                  PrimaryActionButton(
+                    label: _submitting ? 'Submitting…' : 'Submit rating',
+                    icon: LucideIcons.send,
+                    loading: _submitting,
+                    onPressed: _rating == 0 ? null : _submitRating,
+                  ),
+                  const SizedBox(height: 10),
+                  SecondaryActionButton(
+                    label: 'Skip for now',
+                    onPressed: _submitting ? null : _skipForNow,
+                  ),
+                ],
+              ),
+            ),
+        ],
       ),
     );
   }

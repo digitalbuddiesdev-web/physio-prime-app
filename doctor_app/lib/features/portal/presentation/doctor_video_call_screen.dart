@@ -187,9 +187,9 @@ class _DoctorVideoCallScreenState extends ConsumerState<DoctorVideoCallScreen> {
       ref.invalidate(todayDoctorAppointmentsProvider);
     } catch (_) {}
     if (mounted) {
-      context.canPop()
-          ? context.pop()
-          : context.go('/appointment/${Uri.encodeComponent(widget.bookingId)}');
+      context.go(
+        '/appointment/${Uri.encodeComponent(widget.bookingId)}?openPrescription=true',
+      );
     }
   }
 

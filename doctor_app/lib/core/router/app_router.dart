@@ -151,7 +151,13 @@ final appRouter = GoRouter(
         final initial = state.extra is DoctorAppointmentModel
             ? state.extra as DoctorAppointmentModel
             : null;
-        return DoctorAppointmentDetailScreen(bookingId: id, initial: initial);
+        final openPrescription =
+            state.uri.queryParameters['openPrescription'] == 'true';
+        return DoctorAppointmentDetailScreen(
+          bookingId: id,
+          initial: initial,
+          openPrescription: openPrescription,
+        );
       },
     ),
     GoRoute(

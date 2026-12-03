@@ -15,11 +15,13 @@ import '../providers/doctor_portal_providers.dart';
 class DoctorAppointmentDetailScreen extends ConsumerStatefulWidget {
   final String bookingId;
   final DoctorAppointmentModel? initial;
+  final bool openPrescription;
 
   const DoctorAppointmentDetailScreen({
     super.key,
     required this.bookingId,
     this.initial,
+    this.openPrescription = false,
   });
 
   @override
@@ -33,6 +35,7 @@ class _DoctorAppointmentDetailScreenState
   DoctorPrescriptionModel? _prescription;
   bool _loading = true;
   bool _busy = false;
+  bool _didAutoOpenPrescription = false;
   String? _error;
 
   @override
@@ -57,6 +60,15 @@ class _DoctorAppointmentDetailScreenState
         _prescription = res.prescription;
         _loading = false;
       });
+      if (widget.openPrescription &&
+          !_didAutoOpenPrescription &&
+          res.appointment.isCompleted &&
+          res.prescription == null) {
+        _didAutoOpenPrescription = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _showWritePrescriptionSheet();
+        });
+      }
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -905,6 +917,31 @@ class _DoctorAppointmentDetailScreenState
                               'Issue Prescription',
                               style: TextStyle(fontWeight: FontWeight.w800),
                             ),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    height: 46,
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF475569),
+                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: saving
+                          ? null
+                          : () {
+                              Navigator.pop(sheetCtx);
+                              _showSnack(
+                                'Prescription skipped for now. You can write it anytime from this appointment.',
+                              );
+                            },
+                      child: const Text(
+                        'Skip for now',
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                 ],
