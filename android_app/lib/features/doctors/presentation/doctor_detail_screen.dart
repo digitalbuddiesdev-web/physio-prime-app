@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +17,7 @@ import '../../booking/providers/booking_provider.dart';
 import '../domain/doctor_model.dart';
 import '../domain/review_model.dart';
 import '../providers/doctors_provider.dart';
+import 'widgets/doctor_card.dart';
 
 String? resolveConsultationMode({
   required String? current,
@@ -58,6 +58,9 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
   SlotModel? _selectedSlotModel;
   String _selectedMode = 'home';
   DoctorCategoryOption? _selectedCategoryOption;
+  bool _bioExpanded = false;
+  bool _showAllExpertise = false;
+  bool _coverageExpanded = false;
 
   late final List<DateTime> _upcomingDates;
 
@@ -284,164 +287,199 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
   }
 
   // ─────────────────────────────────────────────────────────────────────────────
-  // 1. HERO HEADER (Matches screenshot top section)
+  // 1. HERO HEADER (Framed portrait, identity & compact 3-stat strip)
   // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildHeroHeader(BuildContext context, DoctorModel doc) {
     final topPadding = MediaQuery.of(context).padding.top;
 
     return Container(
       width: double.infinity,
-      height: 330 + topPadding,
+      padding: EdgeInsets.fromLTRB(20, topPadding + 54, 20, 22),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
           colors: [
-            Color(0xFFE8F8FA),
+            Color(0xFFEBF8FA),
             Color(0xFFDFF5F8),
             Color(0xFFD5F0F5),
           ],
         ),
       ),
-      child: Stack(
-        alignment: Alignment.bottomCenter,
+      child: Column(
         children: [
-          // Doctor Cutout Photo (Left/Center)
-          Positioned(
-            left: 0,
-            bottom: 0,
-            top: topPadding + 20,
-            width: MediaQuery.of(context).size.width * 0.58,
-            child: _buildDoctorPhoto(doc.photo),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Framed Portrait Image (BoxFit.cover, white ring & soft shadow)
+              Container(
+                padding: const EdgeInsets.all(3.5),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x1E0891B2),
+                      blurRadius: 16,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: DoctorPortraitImage(
+                  photo: doc.photo,
+                  width: 92,
+                  height: 104,
+                  borderRadius: 20,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            doc.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: const Color(0xFF0F172A),
+                              letterSpacing: -0.3,
+                              height: 1.18,
+                            ),
+                          ),
+                        ),
+                        if (doc.verified) ...[
+                          const SizedBox(width: 6),
+                          const Icon(
+                            Icons.verified_rounded,
+                            size: 18,
+                            color: Color(0xFF0891B2),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      doc.specialty,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF0E7490),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(
+                          LucideIcons.mapPin,
+                          size: 13,
+                          color: Color(0xFF475569),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            doc.distanceDisplay,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: const Color(0xFF475569),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
-
-          // 3 Vertical Teal Stat Badges (Right side)
-          Positioned(
-            right: 16,
-            bottom: 24,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                // Badge 1: Patients / Verified Status
-                _buildTealStatBadge(
-                  icon: doc.patientsTreated > 0 ? LucideIcons.users : LucideIcons.badgeCheck,
-                  title: doc.patientsTreated > 0 ? '${doc.patientsTreated}+' : 'Verified',
-                  subtitle: doc.patientsTreated > 0 ? 'Patients' : 'Specialist',
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: _buildCompactStatPill(
+                  icon: doc.patientsTreated > 0
+                      ? LucideIcons.users
+                      : LucideIcons.badgeCheck,
+                  value: doc.patientsTreated > 0
+                      ? '${doc.patientsTreated}+'
+                      : 'Verified',
+                  label: doc.patientsTreated > 0 ? 'Patients' : 'Clinician',
                 ),
-                const SizedBox(height: 10),
-
-                // Badge 2: Experience
-                _buildTealStatBadge(
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildCompactStatPill(
                   icon: LucideIcons.award,
-                  title: '${doc.experienceYears > 0 ? doc.experienceYears : 5} Years',
-                  subtitle: 'Experience',
+                  value:
+                      '${doc.experienceYears > 0 ? doc.experienceYears : 5}+ Yrs',
+                  label: 'Experience',
                 ),
-                const SizedBox(height: 10),
-
-                // Badge 3: Ratings
-                _buildTealStatBadge(
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _buildCompactStatPill(
                   icon: LucideIcons.star,
-                  title: doc.ratingDisplay,
-                  subtitle: 'Ratings',
+                  value: doc.ratingDisplay,
+                  label: 'Rating',
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildDoctorPhoto(String? photo) {
-    if (photo != null && photo.isNotEmpty) {
-      if (photo.startsWith('assets/')) {
-        return Image.asset(
-          photo,
-          fit: BoxFit.contain,
-          alignment: Alignment.bottomCenter,
-          errorBuilder: (context, error, stackTrace) => _fallbackDoctorImage(),
-        );
-      }
-      return CachedNetworkImage(
-        imageUrl: photo,
-        fit: BoxFit.contain,
-        alignment: Alignment.bottomCenter,
-        placeholder: (context, url) => const Center(
-          child: SizedBox(
-            width: 24,
-            height: 24,
-            child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
-          ),
-        ),
-        errorWidget: (context, url, error) => _fallbackDoctorImage(),
-      );
-    }
-    return _fallbackDoctorImage();
-  }
-
-  Widget _fallbackDoctorImage() {
-    return Image.asset(
-      'assets/images/hero_doctor.png',
-      fit: BoxFit.contain,
-      alignment: Alignment.bottomCenter,
-    );
-  }
-
-  Widget _buildTealStatBadge({
+  Widget _buildCompactStatPill({
     required IconData icon,
-    required String title,
-    required String subtitle,
+    required String value,
+    required String label,
   }) {
     return Container(
-      width: 130,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFF0891B2), // Solid brand teal from DESIGN.md
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x260891B2),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
+        color: Colors.white.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFCBEBF0)),
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Circular White Icon Badge
-          Container(
-            width: 34,
-            height: 34,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 16, color: const Color(0xFF0891B2)),
-          ),
-          const SizedBox(width: 8),
-
-          // Label Column
-          Expanded(
+          Icon(icon, size: 15, color: const Color(0xFF0891B2)),
+          const SizedBox(width: 6),
+          Flexible(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  title,
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14,
+                    fontSize: 12.5,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                    letterSpacing: -0.2,
+                    color: const Color(0xFF0F172A),
                   ),
                 ),
                 Text(
-                  subtitle,
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
-                    fontSize: 11,
+                    fontSize: 10,
                     fontWeight: FontWeight.w500,
-                    color: Colors.white.withValues(alpha: 0.9),
+                    color: const Color(0xFF64748B),
                   ),
                 ),
               ],
@@ -475,87 +513,11 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
             ),
           ],
         ),
-        padding: const EdgeInsets.fromLTRB(20, 22, 20, 40),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Row 1: Doctor Name + Star Rating Pill
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Text(
-                    doc.name,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF0F172A),
-                      letterSpacing: -0.3,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEF9C3), // Soft light amber
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(LucideIcons.star, size: 15, color: Color(0xFFF59E0B)),
-                      const SizedBox(width: 4),
-                      Text(
-                        doc.ratingDisplay,
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: const Color(0xFFD97706),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-
-            // Row 2: Specialty & Distance Indicator
-            Row(
-              children: [
-                Flexible(
-                  child: Text(
-                    doc.specialty,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      color: const Color(0xFF64748B),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(LucideIcons.mapPin, size: 13, color: Color(0xFF64748B)),
-                    const SizedBox(width: 3),
-                    Text(
-                      doc.distance ?? '1.5 km away',
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF64748B),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 22),
-
-            // Row 3: 4 Quick Action Buttons (Call, Message, Direction, Share)
+            // Quick Action Buttons (Call, Message, Direction, Share)
             Row(
               children: [
                 Expanded(
@@ -714,10 +676,10 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 1. Consultation Fee By Speciality (Matches website: media_1795114387558_b0efb712.jpg)
-        if (doc.categoryOptions.isNotEmpty) ...[
+        // 1. Consultation Fee By Speciality (only show when multiple specialties exist)
+        if (doc.categoryOptions.length > 1) ...[
           _buildConsultationFeeBySpeciality(doc),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
         ],
 
         // 2. Consultation Mode Selection
@@ -1172,69 +1134,86 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Icon(LucideIcons.mapPin, size: 16, color: Color(0xFF0891B2)),
-              const SizedBox(width: 8),
-              Text(
-                'Home Visit Coverage',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF0F172A),
+          InkWell(
+            onTap: () => setState(() => _coverageExpanded = !_coverageExpanded),
+            borderRadius: BorderRadius.circular(10),
+            child: Row(
+              children: [
+                const Icon(LucideIcons.mapPin, size: 16, color: Color(0xFF0891B2)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    areas.isNotEmpty
+                        ? 'Home Visit Coverage (${areas.length} areas) · Online Pan-India'
+                        : 'Online Consultation (Pan-India)',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF0F172A),
+                    ),
+                  ),
                 ),
+                Icon(
+                  _coverageExpanded
+                      ? LucideIcons.chevronUp
+                      : LucideIcons.chevronDown,
+                  size: 16,
+                  color: const Color(0xFF64748B),
+                ),
+              ],
+            ),
+          ),
+          if (_coverageExpanded) ...[
+            if (areas.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: areas.map((area) {
+                  return Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF0FDFA),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFCCFBF1)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(LucideIcons.home, size: 12, color: Color(0xFF0891B2)),
+                        const SizedBox(width: 5),
+                        Text(
+                          area,
+                          style: GoogleFonts.inter(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFF0F766E),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                }).toList(),
               ),
             ],
-          ),
-          if (areas.isNotEmpty) ...[
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: areas.map((area) {
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF0FDFA),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: const Color(0xFFCCFBF1)),
+            Row(
+              children: [
+                const Icon(LucideIcons.globe, size: 14, color: Color(0xFF0891B2)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Online (Pan-India) — available anywhere in India',
+                    style: GoogleFonts.inter(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF0F766E),
+                    ),
                   ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(LucideIcons.home, size: 12, color: Color(0xFF0891B2)),
-                      const SizedBox(width: 5),
-                      Text(
-                        area,
-                        style: GoogleFonts.inter(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w500,
-                          color: const Color(0xFF0F766E),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
+                ),
+              ],
             ),
           ],
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              const Icon(LucideIcons.globe, size: 14, color: Color(0xFF0891B2)),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  'Online (Pan-India) — available anywhere in India',
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: const Color(0xFF0F766E),
-                  ),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -1296,6 +1275,10 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
   // 6. TAB 0: ABOUT DOCTOR
   // ─────────────────────────────────────────────────────────────────────────────
   Widget _buildTabAboutDoctor(DoctorModel doc) {
+    final bioText = doc.bio.isNotEmpty
+        ? doc.bio
+        : 'Dr. ${doc.name} is a certified physiotherapy clinician with extensive experience in physical rehabilitation, restorative mobility, and patient-centered musculoskeletal therapy.';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1309,17 +1292,37 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          doc.bio.isNotEmpty
-              ? doc.bio
-              : 'Dr. ${doc.name} is a certified physiotherapy clinician with extensive experience in physical rehabilitation, restorative mobility, and patient-centered musculoskeletal therapy.',
+          bioText,
+          maxLines: _bioExpanded ? null : 3,
+          overflow: _bioExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
           style: GoogleFonts.inter(
-            fontSize: 14,
+            fontSize: 13.5,
             fontWeight: FontWeight.w400,
             color: const Color(0xFF475569),
-            height: 1.6,
+            height: 1.55,
           ),
         ),
-        const SizedBox(height: 20),
+        if (bioText.length > 120)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              onPressed: () => setState(() => _bioExpanded = !_bioExpanded),
+              child: Text(
+                _bioExpanded ? 'Show less' : 'Read more',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(height: 16),
 
         if (doc.registration != null) ...[
           Container(
@@ -1371,35 +1374,57 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: doc.expertise.map((item) {
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFE2E8F0)),
-                ),
-                child: Text(
-                  item,
-                  style: GoogleFonts.inter(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w500,
-                    color: const Color(0xFF0F172A),
+            children: [
+              for (final item in (_showAllExpertise || doc.expertise.length <= 5
+                  ? doc.expertise
+                  : doc.expertise.take(5)))
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Text(
+                    item,
+                    style: GoogleFonts.inter(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
+                      color: const Color(0xFF0F172A),
+                    ),
                   ),
                 ),
-              );
-            }).toList(),
+              if (doc.expertise.length > 5)
+                InkWell(
+                  onTap: () =>
+                      setState(() => _showAllExpertise = !_showAllExpertise),
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEBF8FA),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFBAE6FD)),
+                    ),
+                    child: Text(
+                      _showAllExpertise
+                          ? 'Show less'
+                          : '+${doc.expertise.length - 5} more',
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF0891B2),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(height: 24),
-        ],
-
-        if (doc.categoryOptions.isNotEmpty) ...[
-          _buildConsultationFeeBySpeciality(doc),
           const SizedBox(height: 20),
         ],
 
         _buildHomeVisitCoverage(doc),
-        const SizedBox(height: 24),
+        const SizedBox(height: 20),
 
         SizedBox(
           width: double.infinity,

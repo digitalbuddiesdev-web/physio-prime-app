@@ -21,7 +21,7 @@ void main() {
     markAppInitialized();
   });
 
-  testWidgets('HeroShowcaseCarousel swipes through all 4 showcase slides cleanly',
+  testWidgets('HeroShowcaseCarousel swipes through all 6 showcase slides cleanly',
       (tester) async {
     tester.view.physicalSize = const Size(750, 1624);
     tester.view.devicePixelRatio = 2.0;
@@ -56,6 +56,16 @@ void main() {
     await tester.drag(find.byType(PageView), const Offset(-360, 0));
     await tester.pumpAndSettle();
     expect(find.text('Explore Rehab'), findsOneWidget);
+
+    // Swipe to Slide 5: Clinical Home Nursing
+    await tester.drag(find.byType(PageView), const Offset(-360, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Request Nurse'), findsOneWidget);
+
+    // Swipe to Slide 6: OT & Speech Rehab
+    await tester.drag(find.byType(PageView), const Offset(-360, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('Book Therapy'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

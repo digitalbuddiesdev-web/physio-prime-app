@@ -1089,18 +1089,40 @@ class _DoctorAppointmentDetailScreenState
                                   },
                                 ),
                               ),
-                            if (apt.symptom != null &&
-                                apt.symptom!.trim().isNotEmpty)
-                              _InfoRow(
-                                icon: LucideIcons.clipboardList,
-                                label: 'Health Concern',
-                                value: apt.symptom!,
-                              ),
-                            if (apt.formattedAddress.isNotEmpty)
-                              _InfoRow(
-                                icon: LucideIcons.mapPin,
-                                label: 'Visit Address',
-                                value: apt.formattedAddress,
+                            if ((apt.symptom != null &&
+                                    apt.symptom!.trim().isNotEmpty) ||
+                                apt.formattedAddress.isNotEmpty)
+                              Theme(
+                                data: Theme.of(context)
+                                    .copyWith(dividerColor: Colors.transparent),
+                                child: ExpansionTile(
+                                  tilePadding: EdgeInsets.zero,
+                                  childrenPadding:
+                                      const EdgeInsets.only(top: 4),
+                                  title: const Text(
+                                    'Concern & visit address',
+                                    style: TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF0891B2),
+                                    ),
+                                  ),
+                                  children: [
+                                    if (apt.symptom != null &&
+                                        apt.symptom!.trim().isNotEmpty)
+                                      _InfoRow(
+                                        icon: LucideIcons.clipboardList,
+                                        label: 'Health Concern',
+                                        value: apt.symptom!,
+                                      ),
+                                    if (apt.formattedAddress.isNotEmpty)
+                                      _InfoRow(
+                                        icon: LucideIcons.mapPin,
+                                        label: 'Visit Address',
+                                        value: apt.formattedAddress,
+                                      ),
+                                  ],
+                                ),
                               ),
                           ],
                         ),

@@ -722,16 +722,32 @@ class _DoctorOverviewScreenState extends ConsumerState<DoctorOverviewScreen> {
                               ),
                             );
                           }
+                          final preview = appts.take(3).toList();
                           return Column(
                             children: [
-                              for (var i = 0; i < appts.length; i++)
+                              for (var i = 0; i < preview.length; i++)
                                 StaggeredEntrance(
                                   index: i,
                                   child: _OverviewAppointmentTile(
-                                    appointment: appts[i],
+                                    appointment: preview[i],
                                     onTap: () => context.push(
-                                      '/appointment/${Uri.encodeComponent(appts[i].bookingId)}',
-                                      extra: appts[i],
+                                      '/appointment/${Uri.encodeComponent(preview[i].bookingId)}',
+                                      extra: preview[i],
+                                    ),
+                                  ),
+                                ),
+                              if (appts.length > 3)
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: () => context.go('/appointments'),
+                                    child: Text(
+                                      'View all ${appts.length} appointments',
+                                      style: const TextStyle(
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFF0891B2),
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -779,123 +795,81 @@ class _DoctorOverviewScreenState extends ConsumerState<DoctorOverviewScreen> {
                 ),
                 const SizedBox(height: 20),
 
-                // 7. Active Service Locations Status
+                // 7. Active Service Locations Summary Strip
                 locationsAsync.when(
                   data: (payload) {
                     final activeLocs =
                         payload.locations.where((l) => l.active).toList();
-                    return Container(
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: const Color(0xFFF1F5F9)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              const Text(
-                                'Active Service Locations',
-                                style: TextStyle(
-                                  fontSize: 15.5,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF0F172A),
-                                ),
+                    final primaryLoc = activeLocs
+                        .where((l) => l.isPrimary)
+                        .firstOrNull ?? activeLocs.firstOrNull;
+                    final summaryText = activeLocs.isEmpty
+                        ? 'No active service locations configured'
+                        : '${activeLocs.length} active location${activeLocs.length == 1 ? '' : 's'} · Primary: ${primaryLoc?.name ?? ''}';
+
+                    return InkWell(
+                      onTap: () => context.push('/locations'),
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFF1F5F9)),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFDCFCE7),
+                                borderRadius: BorderRadius.circular(10),
                               ),
-                              InkWell(
-                                onTap: () => context.push('/locations'),
-                                child: const Text(
-                                  'Manage',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF0891B2),
+                              child: const Icon(
+                                LucideIcons.mapPin,
+                                size: 16,
+                                color: Color(0xFF15803D),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Service Locations',
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFF0F172A),
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    summaryText,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          if (activeLocs.isEmpty)
+                            ),
                             const Text(
-                              'No active service locations configured yet.',
+                              'Manage',
                               style: TextStyle(
                                 fontSize: 12.5,
-                                color: Color(0xFF64748B),
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF0891B2),
                               ),
-                            )
-                          else
-                            for (final loc in activeLocs.take(3))
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Row(
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.all(8),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFDCFCE7),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: const Icon(
-                                        LucideIcons.mapPin,
-                                        size: 15,
-                                        color: Color(0xFF15803D),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            loc.name,
-                                            style: const TextStyle(
-                                              fontSize: 13.5,
-                                              fontWeight: FontWeight.w700,
-                                              color: Color(0xFF0F172A),
-                                            ),
-                                          ),
-                                          Text(
-                                            [loc.area, loc.city]
-                                                .whereType<String>()
-                                                .where((s) => s.isNotEmpty)
-                                                .join(', '),
-                                            style: const TextStyle(
-                                              fontSize: 12,
-                                              color: Color(0xFF64748B),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    if (loc.isPrimary)
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: const Color(0xFFE0F2FE),
-                                          borderRadius:
-                                              BorderRadius.circular(8),
-                                        ),
-                                        child: const Text(
-                                          'Primary',
-                                          style: TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w700,
-                                            color: Color(0xFF0284C7),
-                                          ),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                        ],
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },

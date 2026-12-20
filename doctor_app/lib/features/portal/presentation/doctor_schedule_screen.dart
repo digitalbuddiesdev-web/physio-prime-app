@@ -143,117 +143,148 @@ class _DoctorScheduleScreenState extends ConsumerState<DoctorScheduleScreen> {
                   .where((e) => e.value.dayOfWeek == dayIndex)
                   .toList();
 
+              final activeCount =
+                  dayWindows.where((e) => e.value.active).length;
+              final summary = dayWindows.isEmpty
+                  ? 'Day Off'
+                  : '$activeCount active window${activeCount == 1 ? '' : 's'}';
+
               return Container(
-                margin: const EdgeInsets.only(bottom: 14),
-                padding: const EdgeInsets.all(16),
+                margin: const EdgeInsets.only(bottom: 10),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: const Color(0xFFF1F5F9)),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                child: Theme(
+                  data: Theme.of(context)
+                      .copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    tilePadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 4,
+                    ),
+                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                    title: Text(
+                      _dayNames[dayIndex],
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF0F172A),
+                      ),
+                    ),
+                    subtitle: Text(
+                      summary,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: dayWindows.isEmpty
+                            ? const Color(0xFF94A3B8)
+                            : const Color(0xFF0891B2),
+                      ),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          _dayNames[dayIndex],
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
-                          ),
-                        ),
                         TextButton.icon(
                           onPressed: () => _addWindow(dayIndex),
-                          icon: const Icon(LucideIcons.plus, size: 15),
-                          label: const Text('Add Window'),
+                          icon: const Icon(LucideIcons.plus, size: 14),
+                          label: const Text('Add'),
+                        ),
+                        const Icon(
+                          LucideIcons.chevronDown,
+                          size: 16,
+                          color: Color(0xFF64748B),
                         ),
                       ],
                     ),
-                    if (dayWindows.isEmpty)
-                      const Text(
-                        'No consultation windows (Day Off)',
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: Color(0xFF94A3B8),
-                        ),
-                      )
-                    else
-                      for (final entry in dayWindows)
-                        Padding(
-                          padding: const EdgeInsets.only(top: 8),
-                          child: Row(
-                            children: [
-                              Switch(
-                                value: entry.value.active,
-                                activeThumbColor: const Color(0xFF0891B2),
-                                onChanged: (v) {
-                                  setState(() {
-                                    _editingWindows![entry.key] =
-                                        entry.value.copyWith(active: v);
-                                  });
-                                },
-                              ),
-                              Expanded(
-                                child: Text(
-                                  '${entry.value.windowStart} – ${entry.value.windowEnd} (Max ${entry.value.maxPatients})',
-                                  style: const TextStyle(
-                                    fontSize: 13.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF334155),
-                                  ),
-                                ),
-                              ),
-                              PopupMenuButton<int>(
-                                tooltip: 'Max Patients per Window',
-                                initialValue: entry.value.maxPatients,
-                                onSelected: (cap) {
-                                  setState(() {
-                                    _editingWindows![entry.key] =
-                                        entry.value.copyWith(maxPatients: cap);
-                                  });
-                                },
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(
-                                    value: 1,
-                                    child: Text('Max 1 Patient'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 2,
-                                    child: Text('Max 2 Patients'),
-                                  ),
-                                  PopupMenuItem(
-                                    value: 3,
-                                    child: Text('Max 3 Patients'),
-                                  ),
-                                ],
-                                child: const Padding(
-                                  padding: EdgeInsets.all(6),
-                                  child: Icon(
-                                    LucideIcons.users,
-                                    size: 16,
-                                    color: Color(0xFF0891B2),
-                                  ),
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(
-                                  LucideIcons.trash2,
-                                  size: 16,
-                                  color: Color(0xFFEF4444),
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _editingWindows!.removeAt(entry.key);
-                                  });
-                                },
-                              ),
-                            ],
+                    children: [
+                      if (dayWindows.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 4),
+                          child: Text(
+                            'No consultation windows configured for this day.',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: Color(0xFF94A3B8),
+                            ),
                           ),
-                        ),
-                  ],
+                        )
+                      else
+                        for (final entry in dayWindows)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Row(
+                              children: [
+                                Switch(
+                                  value: entry.value.active,
+                                  activeThumbColor: const Color(0xFF0891B2),
+                                  onChanged: (v) {
+                                    setState(() {
+                                      _editingWindows![entry.key] =
+                                          entry.value.copyWith(active: v);
+                                    });
+                                  },
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    '${entry.value.windowStart} – ${entry.value.windowEnd} (Max ${entry.value.maxPatients})',
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF334155),
+                                    ),
+                                  ),
+                                ),
+                                PopupMenuButton<int>(
+                                  tooltip: 'Max Patients per Window',
+                                  initialValue: entry.value.maxPatients,
+                                  onSelected: (cap) {
+                                    setState(() {
+                                      _editingWindows![entry.key] = entry.value
+                                          .copyWith(maxPatients: cap);
+                                    });
+                                  },
+                                  itemBuilder: (_) => const [
+                                    PopupMenuItem(
+                                      value: 1,
+                                      child: Text('Max 1 Patient'),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 2,
+                                      child: Text('Max 2 Patients'),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 3,
+                                      child: Text('Max 3 Patients'),
+                                    ),
+                                  ],
+                                  child: const Padding(
+                                    padding: EdgeInsets.all(6),
+                                    child: Icon(
+                                      LucideIcons.users,
+                                      size: 16,
+                                      color: Color(0xFF0891B2),
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(
+                                    LucideIcons.trash2,
+                                    size: 16,
+                                    color: Color(0xFFEF4444),
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _editingWindows!.removeAt(entry.key);
+                                    });
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                    ],
+                  ),
                 ),
               );
             },

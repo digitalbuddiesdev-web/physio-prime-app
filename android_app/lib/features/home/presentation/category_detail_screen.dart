@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/staggered_entrance.dart';
 import '../../doctors/data/doctors_repository.dart';
 import '../../doctors/domain/doctor_model.dart';
+import '../../doctors/presentation/widgets/doctor_card.dart';
 import '../domain/category_model.dart';
 import '../domain/symptom_model.dart';
 import '../providers/home_provider.dart';
@@ -31,6 +32,7 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
   List<DoctorModel>? _loadedDoctors;
   String _selectedSort = 'recommended';
   String _selectedMode = 'all';
+  bool _showAllConditions = false;
 
   static const Map<String, String> _sortLabels = {
     'recommended': 'Recommended',
@@ -446,56 +448,84 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
-                  children: conditions.map((cond) {
-                    return InkWell(
-                      onTap: () {
-                        context.push(
-                          '/booking-flow',
-                          extra: {
-                            'initialStep': 2,
-                            'condition': SymptomModel(
-                              id: cond.toLowerCase().replaceAll(' ', '-'),
-                              slug: cond.toLowerCase().replaceAll(' ', '-'),
-                              title: cond,
-                              description: 'Specialized clinical care for $cond',
-                              department: categoryTitle,
-                            ),
-                          },
-                        );
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFE2E8F0)),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0x040F172A),
-                              blurRadius: 6,
-                              offset: Offset(0, 2),
-                            ),
-                          ],
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(LucideIcons.checkCircle2, size: 13, color: Color(0xFF0891B2)),
-                            const SizedBox(width: 6),
-                            Text(
-                              cond,
-                              style: GoogleFonts.inter(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: const Color(0xFF1E293B),
+                  children: [
+                    for (final cond in (_showAllConditions || conditions.length <= 6
+                        ? conditions
+                        : conditions.take(6)))
+                      InkWell(
+                        onTap: () {
+                          context.push(
+                            '/booking-flow',
+                            extra: {
+                              'initialStep': 2,
+                              'condition': SymptomModel(
+                                id: cond.toLowerCase().replaceAll(' ', '-'),
+                                slug: cond.toLowerCase().replaceAll(' ', '-'),
+                                title: cond,
+                                description: 'Specialized clinical care for $cond',
+                                department: categoryTitle,
                               ),
-                            ),
-                          ],
+                            },
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x040F172A),
+                                blurRadius: 6,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(LucideIcons.checkCircle2, size: 13, color: Color(0xFF0891B2)),
+                              const SizedBox(width: 6),
+                              Text(
+                                cond,
+                                style: GoogleFonts.inter(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF1E293B),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    );
-                  }).toList(),
+                    if (conditions.length > 6)
+                      InkWell(
+                        onTap: () => setState(
+                          () => _showAllConditions = !_showAllConditions,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEBF8FA),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFBAE6FD)),
+                          ),
+                          child: Text(
+                            _showAllConditions
+                                ? 'Show less'
+                                : '+${conditions.length - 6} more',
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF0891B2),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
               const SizedBox(height: 16),
@@ -615,11 +645,58 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
                 return Column(
                   children: [
                     for (var i = 0; i < doctors.length; i++)
-                      StaggeredEntrance(
-                        index: i,
-                        stepDelay: const Duration(milliseconds: 50),
-                        beginOffset: const Offset(0, 0.05),
-                        child: _buildCategoryDoctorCard(doctors[i], categoryTitle),
+                      Builder(
+                        builder: (context) {
+                          final doc = doctors[i];
+                          DoctorCategoryOption? matchedOpt;
+                          for (final opt in doc.categoryOptions) {
+                            if (opt.slug.toLowerCase() ==
+                                    widget.slug.toLowerCase() ||
+                                opt.categoryId.toLowerCase() ==
+                                    widget.slug.toLowerCase() ||
+                                opt.title
+                                    .toLowerCase()
+                                    .contains(widget.slug.toLowerCase()) ||
+                                opt.title
+                                    .toLowerCase()
+                                    .contains(categoryTitle.toLowerCase())) {
+                              matchedOpt = opt;
+                              break;
+                            }
+                          }
+                          final fee = matchedOpt != null
+                              ? matchedOpt.feeHome
+                              : (doc.fees.home > 0
+                                  ? doc.fees.home
+                                  : (doc.fees.online > 0
+                                      ? doc.fees.online
+                                      : null));
+                          return StaggeredEntrance(
+                            index: i,
+                            stepDelay: const Duration(milliseconds: 50),
+                            beginOffset: const Offset(0, 0.05),
+                            child: DoctorCard(
+                              doctor: doc,
+                              feeOverride: fee,
+                              actionLabel: 'Book Now',
+                              onBookTap: () {
+                                context.push(
+                                  '/booking-flow',
+                                  extra: {
+                                    'initialStep': 3,
+                                    'doctor': doc,
+                                    'mode': 'home',
+                                    if (matchedOpt != null) ...{
+                                      'categoryId': matchedOpt.categoryId,
+                                      'categoryTitle': matchedOpt.title,
+                                      'fee': matchedOpt.feeHome,
+                                    },
+                                  },
+                                );
+                              },
+                            ),
+                          );
+                        },
                       ),
                   ],
                 );
@@ -687,230 +764,4 @@ class _CategoryDetailScreenState extends ConsumerState<CategoryDetailScreen> {
     );
   }
 
-  Widget _buildCategoryDoctorCard(DoctorModel doc, String categoryTitle) {
-    DoctorCategoryOption? matchedOpt;
-    for (final opt in doc.categoryOptions) {
-      if (opt.slug.toLowerCase() == widget.slug.toLowerCase() ||
-          opt.categoryId.toLowerCase() == widget.slug.toLowerCase() ||
-          opt.title.toLowerCase().contains(widget.slug.toLowerCase()) ||
-          opt.title.toLowerCase().contains(categoryTitle.toLowerCase())) {
-        matchedOpt = opt;
-        break;
-      }
-    }
-    final fee = matchedOpt != null ? matchedOpt.feeHome : (doc.fees.home > 0 ? doc.fees.home : (doc.fees.online > 0 ? doc.fees.online : 800));
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 7),
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF1F5F9), width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            blurRadius: 14,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: SizedBox(
-                  width: 66,
-                  height: 66,
-                  child: doc.photo != null && doc.photo!.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: doc.photo!,
-                          fit: BoxFit.cover,
-                          errorWidget: (context, url, error) => Container(
-                            color: const Color(0xFFEBF8FA),
-                            child: const Icon(LucideIcons.user, color: Color(0xFF0891B2)),
-                          ),
-                        )
-                      : Container(
-                          color: const Color(0xFFEBF8FA),
-                          child: const Icon(LucideIcons.user, color: Color(0xFF0891B2)),
-                        ),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Row(
-                            children: [
-                              Flexible(
-                                child: Text(
-                                  doc.name,
-                                  style: GoogleFonts.plusJakartaSans(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: const Color(0xFF0F172A),
-                                    letterSpacing: -0.2,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              if (doc.verified) ...[
-                                const SizedBox(width: 4),
-                                const Icon(Icons.verified_rounded, size: 15, color: Color(0xFF0891B2)),
-                              ],
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFFBEB),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFFEF3C7)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.star_rounded, size: 14, color: Color(0xFFF59E0B)),
-                              const SizedBox(width: 2.5),
-                              Text(
-                                doc.ratingDisplay,
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF334155),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      doc.specialty.isNotEmpty ? doc.specialty : doc.title,
-                      style: GoogleFonts.inter(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF64748B),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${doc.experienceYears} yrs exp • ${doc.location.displayString}',
-                      style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF94A3B8)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Text(
-                  '₹${fee.toInt()}/session',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 16.5,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF0891B2),
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  OutlinedButton(
-                    onPressed: () => context.push('/doctor/${doc.slug}', extra: doc),
-                    style: OutlinedButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      side: const BorderSide(color: Color(0xFFE2E8F0)),
-                    ),
-                    child: Text(
-                      'Profile',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: const Color(0xFF64748B),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF009AA6), Color(0xFF26B4BD)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x33009AA6),
-                          blurRadius: 8,
-                          offset: Offset(0, 3),
-                        ),
-                      ],
-                    ),
-                    child: ElevatedButton(
-                      onPressed: () {
-                        context.push(
-                          '/booking-flow',
-                          extra: {
-                            'initialStep': 3,
-                            'doctor': doc,
-                            'mode': 'home',
-                            if (matchedOpt != null) ...{
-                              'categoryId': matchedOpt.categoryId,
-                              'categoryTitle': matchedOpt.title,
-                              'fee': matchedOpt.feeHome,
-                            },
-                          },
-                        );
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                      ),
-                      child: Text(
-                        'Book Now',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }

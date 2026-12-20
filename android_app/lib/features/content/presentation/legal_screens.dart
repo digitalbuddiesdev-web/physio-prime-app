@@ -12,72 +12,71 @@ class _LegalSectionCard extends StatelessWidget {
   final IconData icon;
   final List<String> bulletPoints;
   final String? leadText;
+  final bool initiallyExpanded;
 
   const _LegalSectionCard({
     required this.title,
     required this.icon,
     required this.bulletPoints,
     this.leadText,
+    this.initiallyExpanded = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: const Color(0xFFF1F5F9), width: 1.5),
         boxShadow: const [
           BoxShadow(
             color: Color(0x060F172A),
-            blurRadius: 12,
+            blurRadius: 10,
             offset: Offset(0, 3),
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(9),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFEBF8FA),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, size: 18, color: AppColors.primary),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          initiallyExpanded: initiallyExpanded,
+          tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          leading: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFEBF8FA),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 17, color: AppColors.primary),
+          ),
+          title: Text(
+            title,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF0F172A),
+            ),
+          ),
+          children: [
+            if (leadText != null) ...[
+              Align(
+                alignment: Alignment.centerLeft,
                 child: Text(
-                  title,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF0F172A),
+                  leadText!,
+                  style: GoogleFonts.inter(
+                    fontSize: 13.5,
+                    color: const Color(0xFF475569),
+                    height: 1.5,
                   ),
                 ),
               ),
+              const SizedBox(height: 10),
             ],
-          ),
-          if (leadText != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              leadText!,
-              style: GoogleFonts.inter(
-                fontSize: 13.5,
-                color: const Color(0xFF475569),
-                height: 1.5,
-              ),
-            ),
-          ],
-          const SizedBox(height: 12),
-          Column(
-            children: bulletPoints.map((pt) {
-              return Padding(
+            for (final pt in bulletPoints)
+              Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -103,10 +102,9 @@ class _LegalSectionCard extends StatelessWidget {
                     ),
                   ],
                 ),
-              );
-            }).toList(),
-          ),
-        ],
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -296,6 +294,7 @@ class TermsOfServiceScreen extends StatelessWidget {
           const _LegalSectionCard(
             title: '1. Services Offered',
             icon: LucideIcons.activity,
+            initiallyExpanded: true,
             bulletPoints: [
               'PhysioPrime provides doorstep home visit physiotherapy sessions across covered metropolitan locations and video consultations nationwide across India.',
               'All consultations are conducted by licensed physiotherapists verified against state councils.',

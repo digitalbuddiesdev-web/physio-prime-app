@@ -81,6 +81,7 @@ class _CaretakerScreenState extends ConsumerState<CaretakerScreen> {
   final _phoneController = TextEditingController();
   final _messageController = TextEditingController();
   late String _selectedServiceType;
+  late bool _showAllServiceOptions = widget.initialServiceType == null;
   String _selectedShift = 'Full-Time (24 Hrs)';
   bool _isLoading = false;
   bool _submitted = false;
@@ -410,23 +411,55 @@ class _CaretakerScreenState extends ConsumerState<CaretakerScreen> {
           ),
           const SizedBox(height: 22),
 
-          // Service Selection Grid
-          Text(
-            'Choose Care Service',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: AppColors.headingText,
-            ),
+          // Service Selection (compact selected row when pre-selected, expandable to all 4)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Care Service',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.headingText,
+                ),
+              ),
+              if (!_showAllServiceOptions)
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: () =>
+                      setState(() => _showAllServiceOptions = true),
+                  child: const Text(
+                    'Change service',
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0891B2),
+                    ),
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 10),
           Column(
-            children: CaretakerScreen.serviceOptions.map((opt) {
+            children: (_showAllServiceOptions
+                    ? CaretakerScreen.serviceOptions
+                    : CaretakerScreen.serviceOptions
+                        .where((o) => o.value == _selectedServiceType))
+                .map((opt) {
               final isSelected = _selectedServiceType == opt.value;
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: InkWell(
-                  onTap: () => setState(() => _selectedServiceType = opt.value),
+                  onTap: () => setState(() {
+                    _selectedServiceType = opt.value;
+                    if (widget.initialServiceType != null) {
+                      _showAllServiceOptions = false;
+                    }
+                  }),
                   borderRadius: BorderRadius.circular(16),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 180),

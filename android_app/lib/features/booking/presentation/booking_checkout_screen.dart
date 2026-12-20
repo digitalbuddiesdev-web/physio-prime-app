@@ -51,6 +51,7 @@ class _BookingCheckoutScreenState extends ConsumerState<BookingCheckoutScreen> {
   bool _locating = false;
   bool _showGenderError = false;
   bool _navigatedToSuccess = false;
+  bool _showOptionalAddress = false;
 
   bool get _isHomeVisit => widget.selection.mode == ConsultationMode.home;
 
@@ -326,7 +327,22 @@ class _BookingCheckoutScreenState extends ConsumerState<BookingCheckoutScreen> {
                           const SizedBox(height: 16),
                           _buildConcernSection(),
                           const SizedBox(height: 16),
-                          _buildAddressSection(),
+                          if (_isHomeVisit || _showOptionalAddress)
+                            _buildAddressSection()
+                          else
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: AppColors.primary,
+                                side: const BorderSide(color: Color(0xFFBAE6FD)),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              onPressed: () =>
+                                  setState(() => _showOptionalAddress = true),
+                              icon: const Icon(LucideIcons.mapPin, size: 16),
+                              label: const Text('Add billing/record address (optional)'),
+                            ),
                           const SizedBox(height: 16),
                           _buildPaymentSection(),
                         ],

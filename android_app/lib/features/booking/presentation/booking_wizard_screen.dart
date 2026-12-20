@@ -14,6 +14,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../doctors/data/doctors_repository.dart';
 import '../../doctors/domain/doctor_model.dart';
+import '../../doctors/presentation/widgets/doctor_card.dart';
 import '../../home/domain/symptom_model.dart';
 import '../../home/providers/home_provider.dart';
 import '../data/location_autofill_service.dart';
@@ -137,6 +138,7 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
   String _selectedRelationDetail = 'Father';
   PatientGender? _gender;
   PaymentMode _paymentMode = PaymentMode.prepay;
+  bool _showSummaryDetails = false;
   bool _termsAgreed = false;
   bool _showGenderError = false;
   bool _showTermsError = false;
@@ -990,7 +992,25 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
                 ),
               )
             else
-              ...doctors.map((doc) => _buildDoctorCard(doc)),
+              ...doctors.map((doc) {
+                final selectedOpt = _getDoctorSpecialty(doc);
+                final fee = selectedOpt != null
+                    ? (_selectedMode == ConsultationMode.home
+                        ? selectedOpt.feeHome
+                        : selectedOpt.feeOnline)
+                    : (_selectedMode == ConsultationMode.home
+                        ? doc.fees.home
+                        : doc.fees.online);
+                return DoctorCard(
+                  doctor: doc,
+                  feeOverride: fee > 0 ? fee : null,
+                  isSelected: _selectedDoctor?.id == doc.id,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  actionLabel: 'Book Now',
+                  onTap: () => _onSelectDoctor(doc),
+                  onBookTap: () => _onSelectDoctor(doc),
+                );
+              }),
           ],
         );
       },
@@ -1070,219 +1090,6 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
     );
   }
 
-  Widget _buildDoctorCard(DoctorModel doc) {
-    final selectedOpt = _getDoctorSpecialty(doc);
-    final fee = selectedOpt != null
-        ? (_selectedMode == ConsultationMode.home ? selectedOpt.feeHome : selectedOpt.feeOnline)
-        : (_selectedMode == ConsultationMode.home ? doc.fees.home : doc.fees.online);
-    final exp = '${doc.experienceYears} yrs exp';
-    final langs = doc.languages.isNotEmpty ? doc.languages.join(', ') : 'Hindi, English';
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFF1F5F9), width: 1.2),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0A0F172A),
-            blurRadius: 14,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: doc.photo != null && doc.photo!.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: doc.photo!,
-                          fit: BoxFit.cover,
-                          errorWidget: (context, url, error) => Container(
-                            color: const Color(0xFFE0F4F7),
-                            child: const Icon(LucideIcons.user, color: Color(0xFF0891B2)),
-                          ),
-                        )
-                      : Container(
-                          color: const Color(0xFFE0F4F7),
-                          child: const Icon(LucideIcons.user, color: Color(0xFF0891B2)),
-                        ),
-                ),
-              ),
-              const SizedBox(width: 12),
-
-              // Doctor Information
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            doc.name,
-                            style: GoogleFonts.plusJakartaSans(
-                              fontSize: 15.5,
-                              fontWeight: FontWeight.w800,
-                              color: const Color(0xFF0F172A),
-                              letterSpacing: -0.2,
-                            ),
-                          ),
-                        ),
-                        // Amber rating pill
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFFFFBEB),
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(color: const Color(0xFFFEF3C7)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(Icons.star_rounded, size: 14, color: Color(0xFFF59E0B)),
-                              const SizedBox(width: 2.5),
-                              Text(
-                                doc.rating > 0 ? doc.rating.toStringAsFixed(1) : 'New',
-                                style: GoogleFonts.plusJakartaSans(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF334155),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      selectedOpt?.title ?? (doc.specialty.isNotEmpty ? doc.specialty : doc.title),
-                      style: GoogleFonts.inter(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w500,
-                        color: const Color(0xFF64748B),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '$exp • $langs',
-                      style: GoogleFonts.inter(fontSize: 11, color: const Color(0xFF94A3B8)),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          // Multi-speciality chips if doctor supports multiple specialties
-          if (doc.categoryOptions.length > 1) ...[
-            const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              child: Row(
-                children: doc.categoryOptions.map((opt) {
-                  final isSelected = selectedOpt?.categoryId == opt.categoryId;
-                  final optFee = _selectedMode == ConsultationMode.home ? opt.feeHome : opt.feeOnline;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: FluidPressable(
-                      onTap: () {
-                        setState(() {
-                          _doctorSelectedSpecialties[doc.slug] = opt;
-                        });
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: isSelected ? const Color(0xFFF0FDFA) : const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: isSelected ? const Color(0xFF0891B2) : const Color(0xFFE2E8F0),
-                            width: isSelected ? 1.4 : 1.0,
-                          ),
-                        ),
-                        child: Text(
-                          '${opt.title} (₹${optFee.toInt()})',
-                          style: GoogleFonts.inter(
-                            fontSize: 11,
-                            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                            color: isSelected ? const Color(0xFF0891B2) : const Color(0xFF475569),
-                          ),
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-          ],
-
-          const SizedBox(height: 12),
-          const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          const SizedBox(height: 10),
-
-          // Price & Book Now Row
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '₹${fee.toInt()}',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: const Color(0xFF0891B2),
-                ),
-              ),
-              Container(
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF009AA6), Color(0xFF26B4BD)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x33009AA6),
-                      blurRadius: 8,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: ElevatedButton(
-                  onPressed: () => _onSelectDoctor(doc),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                  ),
-                  child: Text(
-                    'Book Now',
-                    style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w700, fontSize: 12.5),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 
   // ===========================================================================
   // STEP 3: SCHEDULE DATE & TIME (DESIGN.MD MINIMALISM)
@@ -1828,15 +1635,60 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'BOOKING SUMMARY',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w800,
-                    color: const Color(0xFF0891B2),
-                    letterSpacing: 0.8,
+                InkWell(
+                  onTap: () =>
+                      setState(() => _showSummaryDetails = !_showSummaryDetails),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'BOOKING SUMMARY',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF0891B2),
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${doctor?.name ?? 'Doctor'} • $formattedDate',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: const Color(0xFF0F172A),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _showSummaryDetails ? 'Hide' : 'Details',
+                        style: GoogleFonts.inter(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF0891B2),
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        _showSummaryDetails
+                            ? LucideIcons.chevronUp
+                            : LucideIcons.chevronDown,
+                        size: 15,
+                        color: const Color(0xFF0891B2),
+                      ),
+                    ],
                   ),
                 ),
+                if (_showSummaryDetails) ...[
                 const SizedBox(height: 12),
 
                 // Doctor Info Row
@@ -1967,6 +1819,7 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
                     ),
                   ],
                 ),
+                ],
               ],
             ),
           ),

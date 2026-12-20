@@ -136,6 +136,41 @@ class _HeroShowcaseCarouselState extends ConsumerState<HeroShowcaseCarousel> {
       imageAsset: 'assets/images/banner_rehab_3d.png',
       onTap: (context, _) => context.push('/conditions'),
     ),
+    _ShowcaseSlideData(
+      badge: 'CLINICAL HOME NURSING',
+      badgeIcon: LucideIcons.stethoscope,
+      badgeBg: const Color(0xFFE0F2FE),
+      badgeTextColor: const Color(0xFF0369A1),
+      titlePrefix: 'Certified Nurses\nfor Post-ICU &\n',
+      titleAccent: 'Wound Care.',
+      accentColor: const Color(0xFF0284C7),
+      subtitle: 'Vitals monitoring, IV/injections, catheter & post-op care.',
+      ctaLabel: 'Request Nurse',
+      cardGradient: const [Color(0xFFF0F9FF), Color(0xFFE0F2FE)],
+      borderColor: const Color(0xFFBAE6FD),
+      ctaGradient: const [Color(0xFF0284C7), Color(0xFF0D9488)],
+      glowColor: const Color(0x2E0284C7),
+      imageAsset: 'assets/images/banner_caretaker_3d.png',
+      onTap: (context, _) => context.push('/caretaker?service=Nursing%20Care'),
+    ),
+    _ShowcaseSlideData(
+      badge: 'OT & SPEECH REHAB',
+      badgeIcon: LucideIcons.handHeart,
+      badgeBg: const Color(0xFFEDE9FE),
+      badgeTextColor: const Color(0xFF6D28D9),
+      titlePrefix: 'Occupational &\nSpeech Therapy\n',
+      titleAccent: 'At Your Doorstep.',
+      accentColor: const Color(0xFF7C3AED),
+      subtitle: 'Fine motor independence, swallowing & neuro-speech rehab.',
+      ctaLabel: 'Book Therapy',
+      cardGradient: const [Color(0xFFF5F3FF), Color(0xFFEDE9FE)],
+      borderColor: const Color(0xFFDDD6FE),
+      ctaGradient: const [Color(0xFF7C3AED), Color(0xFF0891B2)],
+      glowColor: const Color(0x2E7C3AED),
+      imageAsset: 'assets/images/banner_rehab_3d.png',
+      onTap: (context, _) =>
+          context.push('/caretaker?service=Occupational%20Therapist'),
+    ),
   ];
 
   @override
@@ -462,10 +497,112 @@ class _ShowcaseSlideCard extends StatelessWidget {
   }
 }
 
-/// Dedicated Home Caretaker & Assisted Nursing Showcase Section on [HomeScreen].
-/// Includes quick-select pills for Caretaker, Nursing, Occupational & Speech Therapy.
-class CaretakerShowcaseSection extends StatelessWidget {
+class _ExtraServiceBannerData {
+  final String serviceValue;
+  final String badge;
+  final String title;
+  final String subtitle;
+  final String ctaLabel;
+  final IconData icon;
+  final List<Color> gradient;
+  final Color accentColor;
+
+  const _ExtraServiceBannerData({
+    required this.serviceValue,
+    required this.badge,
+    required this.title,
+    required this.subtitle,
+    required this.ctaLabel,
+    required this.icon,
+    required this.gradient,
+    required this.accentColor,
+  });
+}
+
+/// Dedicated Home Caretaker & Extra Services Showcase Carousel on [HomeScreen].
+/// Displays swipeable banners for Caretaker, Nursing Care, Occupational Therapy,
+/// Speech Therapy, and Post-Op Care, plus quick-select service pills.
+class CaretakerShowcaseSection extends StatefulWidget {
   const CaretakerShowcaseSection({super.key});
+
+  @override
+  State<CaretakerShowcaseSection> createState() =>
+      _CaretakerShowcaseSectionState();
+}
+
+class _CaretakerShowcaseSectionState extends State<CaretakerShowcaseSection> {
+  late final PageController _controller;
+  int _activePage = 0;
+
+  static const List<_ExtraServiceBannerData> _banners = [
+    _ExtraServiceBannerData(
+      serviceValue: 'Caretaker',
+      badge: 'POLICE-VERIFIED CARE TEAM',
+      title: 'Dedicated Caretakers &\nHome Nursing Support',
+      subtitle:
+          '12/24-hr trained attendants for elderly, bedridden & mobility care.',
+      ctaLabel: 'Request Caretaker Callback',
+      icon: LucideIcons.heartHandshake,
+      gradient: [Color(0xFF0F172A), Color(0xFF115E59), Color(0xFF0E7490)],
+      accentColor: Color(0xFF5EEAD4),
+    ),
+    _ExtraServiceBannerData(
+      serviceValue: 'Nursing Care',
+      badge: 'ICU-TRAINED NURSES',
+      title: 'Clinical Home Nursing\n& Post-Op Recovery',
+      subtitle:
+          'Vitals monitoring, wound dressing, IV therapy & catheter care at home.',
+      ctaLabel: 'Book Home Nurse',
+      icon: LucideIcons.stethoscope,
+      gradient: [Color(0xFF0C4A6E), Color(0xFF0369A1), Color(0xFF0891B2)],
+      accentColor: Color(0xFF7DD3FC),
+    ),
+    _ExtraServiceBannerData(
+      serviceValue: 'Occupational Therapist',
+      badge: 'DAILY INDEPENDENCE REHAB',
+      title: 'Occupational Therapy\nfor Fine Motor & ADL',
+      subtitle:
+          'Rebuild daily living skills, hand function & post-stroke independence.',
+      ctaLabel: 'Book OT Specialist',
+      icon: LucideIcons.handHeart,
+      gradient: [Color(0xFF312E81), Color(0xFF4338CA), Color(0xFF0891B2)],
+      accentColor: Color(0xFFC4B5FD),
+    ),
+    _ExtraServiceBannerData(
+      serviceValue: 'Speech Therapist',
+      badge: 'NEURO & SWALLOWING CARE',
+      title: 'Speech & Dysphagia\nTherapy at Home',
+      subtitle:
+          'Personalized voice, language, aphasia & swallowing rehabilitation.',
+      ctaLabel: 'Book Speech Therapist',
+      icon: LucideIcons.messageCircleHeart,
+      gradient: [Color(0xFF064E3B), Color(0xFF047857), Color(0xFF0D9488)],
+      accentColor: Color(0xFF6EE7B7),
+    ),
+    _ExtraServiceBannerData(
+      serviceValue: 'Nursing Care',
+      badge: '24/7 POST-SURGICAL BUNDLE',
+      title: 'Post-Surgery Care\nNurse + Physio Team',
+      subtitle:
+          'Coordinated hospital-to-home nursing and guided mobility recovery.',
+      ctaLabel: 'Inquire Post-Op Care',
+      icon: LucideIcons.shieldPlus,
+      gradient: [Color(0xFF1E293B), Color(0xFF0F766E), Color(0xFF0284C7)],
+      accentColor: Color(0xFF99F6E4),
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = PageController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   void _openCaretaker(BuildContext context, [String? service]) {
     if (service != null && service.isNotEmpty) {
@@ -485,17 +622,17 @@ class CaretakerShowcaseSection extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Expanded(
                 child: Text(
-                  'Home Caretaker & Nursing',
+                  'Home Care & Extra Services',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: 17,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF0F172A),
                     letterSpacing: -0.2,
@@ -518,254 +655,275 @@ class CaretakerShowcaseSection extends StatelessWidget {
             ],
           ),
         ),
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [
-                Color(0xFF0F172A),
-                Color(0xFF115E59),
-                Color(0xFF0E7490),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x290E7490),
-                blurRadius: 20,
-                offset: Offset(0, 8),
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Top Visual Showcase Hero Area
-                InkWell(
-                  onTap: () => _openCaretaker(context, 'Caretaker'),
-                  child: Stack(
-                    children: [
-                      // Soft mint ambient orb behind 3D nurse & elder illustration
-                      Positioned(
-                        right: -20,
-                        top: -16,
-                        child: Container(
-                          width: 150,
-                          height: 150,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: const Color(0xFF2DD4BF).withValues(alpha: 0.16),
-                          ),
-                        ),
+        SizedBox(
+          height: isCompact ? 186 : 180,
+          child: PageView.builder(
+            controller: _controller,
+            physics: const BouncingScrollPhysics(),
+            itemCount: _banners.length,
+            onPageChanged: (i) {
+              if (_activePage != i) setState(() => _activePage = i);
+            },
+            itemBuilder: (context, index) {
+              final b = _banners[index];
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: FluidPressable(
+                  onTap: () => _openCaretaker(context, b.serviceValue),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: b.gradient,
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
                       ),
-                      Padding(
-                        padding: EdgeInsets.fromLTRB(
-                          isCompact ? 16 : 18,
-                          isCompact ? 16 : 18,
-                          isCompact ? 112 : 132,
-                          isCompact ? 14 : 16,
+                      borderRadius: BorderRadius.circular(22),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x240E7490),
+                          blurRadius: 16,
+                          offset: Offset(0, 6),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 4,
-                              ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(22),
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            right: -18,
+                            top: -16,
+                            child: Container(
+                              width: 135,
+                              height: 135,
                               decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.14),
-                                borderRadius: BorderRadius.circular(14),
+                                shape: BoxShape.circle,
+                                color: b.accentColor.withValues(alpha: 0.16),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    LucideIcons.shieldCheck,
-                                    size: 12,
-                                    color: Color(0xFF5EEAD4),
+                            ),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(
+                              isCompact ? 15 : 17,
+                              14,
+                              isCompact ? 98 : 114,
+                              14,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 3.5,
                                   ),
-                                  const SizedBox(width: 5),
-                                  Flexible(
-                                    child: Text(
-                                      'POLICE-VERIFIED CARE TEAM',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w800,
-                                        letterSpacing: 0.5,
-                                        color: const Color(0xFFCCFBF1),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        b.icon,
+                                        size: 11.5,
+                                        color: b.accentColor,
                                       ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              'Dedicated Caretakers &\nHome Nursing Support',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: isCompact ? 16 : 17.5,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                                height: 1.2,
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              '12/24-hr trained attendants for elderly, bedridden & post-surgery care. Free clinical assessment callback in 2 hrs.',
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                fontSize: isCompact ? 11 : 11.8,
-                                color: const Color(0xFFD1FAE5),
-                                height: 1.38,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 13,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(18),
-                                boxShadow: const [
-                                  BoxShadow(
-                                    color: Color(0x26000000),
-                                    blurRadius: 8,
-                                    offset: Offset(0, 3),
-                                  ),
-                                ],
-                              ),
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      'Request Caretaker Callback',
-                                      style: GoogleFonts.plusJakartaSans(
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: const Color(0xFF0F766E),
+                                      const SizedBox(width: 5),
+                                      Flexible(
+                                        child: Text(
+                                          b.badge,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.5,
+                                            color: Colors.white,
+                                          ),
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 5),
-                                    const Icon(
-                                      LucideIcons.arrowRight,
-                                      size: 13.5,
-                                      color: Color(0xFF0F766E),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Positioned(
-                        right: 4,
-                        bottom: 0,
-                        top: 10,
-                        width: isCompact ? 106 : 126,
-                        child: Image.asset(
-                          'assets/images/banner_caretaker_3d.png',
-                          cacheWidth: 380,
-                          fit: BoxFit.contain,
-                          alignment: Alignment.bottomRight,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Center(
-                            child: Icon(
-                              LucideIcons.heartHandshake,
-                              size: 46,
-                              color: Color(0xFF5EEAD4),
+                                Text(
+                                  b.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: isCompact ? 15.5 : 16.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                    height: 1.18,
+                                    letterSpacing: -0.3,
+                                  ),
+                                ),
+                                Text(
+                                  b.subtitle,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: GoogleFonts.inter(
+                                    fontSize: isCompact ? 10.8 : 11.4,
+                                    color: const Color(0xFFE2E8F0),
+                                    height: 1.32,
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 7,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          b.ctaLabel,
+                                          style: GoogleFonts.plusJakartaSans(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                            color: const Color(0xFF0F172A),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(
+                                          LucideIcons.arrowRight,
+                                          size: 13,
+                                          color: Color(0xFF0F172A),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
+                          Positioned(
+                            right: 8,
+                            bottom: 8,
+                            top: 12,
+                            width: isCompact ? 86 : 98,
+                            child: index == 0
+                                ? Image.asset(
+                                    'assets/images/banner_caretaker_3d.png',
+                                    cacheWidth: 320,
+                                    fit: BoxFit.contain,
+                                    alignment: Alignment.bottomRight,
+                                    errorBuilder: (_, _, _) => Center(
+                                      child: Icon(
+                                        b.icon,
+                                        size: 42,
+                                        color: b.accentColor,
+                                      ),
+                                    ),
+                                  )
+                                : Center(
+                                    child: Container(
+                                      width: 68,
+                                      height: 68,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white
+                                            .withValues(alpha: 0.14),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(
+                                          color: b.accentColor
+                                              .withValues(alpha: 0.5),
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        b.icon,
+                                        size: 30,
+                                        color: b.accentColor,
+                                      ),
+                                    ),
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(_banners.length, (i) {
+            final active = i == _activePage;
+            return AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              margin: const EdgeInsets.symmetric(horizontal: 3),
+              width: active ? 18 : 6,
+              height: 5,
+              decoration: BoxDecoration(
+                color: active
+                    ? const Color(0xFF0891B2)
+                    : const Color(0xFFCBD5E1),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            );
+          }),
+        ),
+        const SizedBox(height: 8),
+        // Quick-Select Service Strip (Caretaker, Nursing, OT, Speech)
+        SizedBox(
+          height: 36,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            itemCount: CaretakerScreen.serviceOptions.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, i) {
+              final opt = CaretakerScreen.serviceOptions[i];
+              return FluidPressable(
+                onTap: () => _openCaretaker(context, opt.value),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 11,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFFE2E8F0)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        opt.icon,
+                        size: 13.5,
+                        color: const Color(0xFF0891B2),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        opt.label,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF0F172A),
                         ),
+                      ),
+                      const SizedBox(width: 3),
+                      const Icon(
+                        LucideIcons.chevronRight,
+                        size: 12,
+                        color: Color(0xFF64748B),
                       ),
                     ],
                   ),
                 ),
-
-                Container(
-                  height: 1,
-                  color: Colors.white.withValues(alpha: 0.12),
-                ),
-
-                // Quick-Select Service Strip (Caretaker, Nursing, OT, Speech)
-                Container(
-                  color: Colors.black.withValues(alpha: 0.16),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    child: Row(
-                      children: [
-                        for (var i = 0;
-                            i < CaretakerScreen.serviceOptions.length;
-                            i++) ...[
-                          FluidPressable(
-                            onTap: () => _openCaretaker(
-                              context,
-                              CaretakerScreen.serviceOptions[i].value,
-                            ),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 7,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.11),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.18),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    CaretakerScreen.serviceOptions[i].icon,
-                                    size: 13.5,
-                                    color: const Color(0xFF5EEAD4),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    CaretakerScreen.serviceOptions[i].label,
-                                    style: GoogleFonts.plusJakartaSans(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  const Icon(
-                                    LucideIcons.chevronRight,
-                                    size: 12,
-                                    color: Color(0xFF99F6E4),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (i < CaretakerScreen.serviceOptions.length - 1)
-                            const SizedBox(width: 8),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              );
+            },
           ),
         ),
       ],
@@ -773,31 +931,55 @@ class CaretakerShowcaseSection extends StatelessWidget {
   }
 }
 
-/// Compact, high-visibility Caretaker Inquiry Banner for [BookingMenuScreen].
+/// Compact, high-visibility Caretaker & Extra-Service Inquiry Banner for [BookingMenuScreen].
 class CaretakerBookingBanner extends StatelessWidget {
   final EdgeInsetsGeometry margin;
+  final String? serviceType;
+  final String badge;
+  final String title;
+  final String subtitle;
+  final String ctaLabel;
+  final IconData icon;
+  final List<Color> gradientColors;
+  final Color borderColor;
+  final Color badgeBgColor;
+  final Color badgeTextColor;
 
   const CaretakerBookingBanner({
     super.key,
     this.margin = const EdgeInsets.only(bottom: 14),
+    this.serviceType,
+    this.badge = '24/7 HOME CARE',
+    this.title = 'Need a Home Caretaker or Nurse?',
+    this.subtitle = 'Verified elderly attendants, nursing, OT & speech care',
+    this.ctaLabel = 'Inquire',
+    this.icon = LucideIcons.heartHandshake,
+    this.gradientColors = const [Color(0xFFECFDF5), Color(0xFFE0F2FE)],
+    this.borderColor = const Color(0xFFA7F3D0),
+    this.badgeBgColor = const Color(0xFFD1FAE5),
+    this.badgeTextColor = const Color(0xFF047857),
   });
 
   @override
   Widget build(BuildContext context) {
+    final target = (serviceType != null && serviceType!.isNotEmpty)
+        ? '/caretaker?service=${Uri.encodeComponent(serviceType!)}'
+        : '/caretaker';
+
     return Padding(
       padding: margin,
       child: FluidPressable(
-        onTap: () => context.push('/caretaker'),
+        onTap: () => context.push(target),
         child: Container(
           padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFFECFDF5), Color(0xFFE0F2FE)],
+            gradient: LinearGradient(
+              colors: gradientColors,
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFA7F3D0), width: 1.1),
+            border: Border.all(color: borderColor, width: 1.1),
             boxShadow: const [
               BoxShadow(
                 color: Color(0x120D9488),
@@ -809,27 +991,29 @@ class CaretakerBookingBanner extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 54,
-                height: 54,
+                width: 50,
+                height: 50,
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFD1FAE5)),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: borderColor),
                 ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(15),
-                  child: Image.asset(
-                    'assets/images/banner_caretaker_3d.png',
-                    cacheWidth: 180,
-                    fit: BoxFit.cover,
-                    alignment: Alignment.topCenter,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
-                      LucideIcons.heartHandshake,
-                      color: Color(0xFF059669),
-                      size: 24,
-                    ),
-                  ),
-                ),
+                child: serviceType == null
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(13),
+                        child: Image.asset(
+                          'assets/images/banner_caretaker_3d.png',
+                          cacheWidth: 180,
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                          errorBuilder: (_, _, _) => Icon(
+                            icon,
+                            color: badgeTextColor,
+                            size: 22,
+                          ),
+                        ),
+                      )
+                    : Icon(icon, color: badgeTextColor, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -843,24 +1027,24 @@ class CaretakerBookingBanner extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFD1FAE5),
+                        color: badgeBgColor,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        '24/7 HOME CARE',
+                        badge,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 9,
                           fontWeight: FontWeight.w800,
-                          color: const Color(0xFF047857),
+                          color: badgeTextColor,
                           letterSpacing: 0.4,
                         ),
                       ),
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Need a Home Caretaker or Nurse?',
+                      title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.plusJakartaSans(
@@ -872,7 +1056,7 @@ class CaretakerBookingBanner extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Verified elderly attendants, nursing, OT & speech care',
+                      subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.inter(
@@ -890,13 +1074,13 @@ class CaretakerBookingBanner extends StatelessWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF059669), Color(0xFF0891B2)],
+                  gradient: LinearGradient(
+                    colors: [badgeTextColor, const Color(0xFF0891B2)],
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  'Inquire',
+                  ctaLabel,
                   style: GoogleFonts.plusJakartaSans(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w800,

@@ -42,8 +42,6 @@ class _ConditionsCatalogueViewState extends ConsumerState<ConditionsCatalogueVie
   String _searchQuery = '';
   final Set<String> _expandedSlugs = {
     'orthopedic',
-    'sports-injury',
-    'neurological',
   };
 
   @override

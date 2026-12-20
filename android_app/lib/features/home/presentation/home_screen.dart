@@ -726,85 +726,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
-                )
-              else
-                InkWell(
-                  onTap: () => context.push('/booking-flow'),
-                  borderRadius: BorderRadius.circular(22),
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(horizontal: 20),
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF009AA6), Color(0xFF26B4BD)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x33009AA6),
-                          blurRadius: 16,
-                          offset: Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.18),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(LucideIcons.calendarCheck, color: Colors.white, size: 22),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: const [
-                              Text(
-                                'Book Certified Physiotherapist',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 15,
-                                  letterSpacing: -0.2,
-                                ),
-                              ),
-                              SizedBox(height: 3),
-                              Text(
-                                'Home visits & online sessions from ₹799',
-                                style: TextStyle(
-                                  color: Color(0xD9FFFFFF),
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Text(
-                            'Book Now',
-                            style: TextStyle(
-                              color: Color(0xFF009AA6),
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ),
 
               // ==========================================
@@ -1015,18 +936,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       );
                     }
-                    // Render top real doctors using DoctorCard with staggered entrance
-                    final displayDoctors = doctors.take(3).toList();
-                    return Column(
-                      children: [
-                        for (var i = 0; i < displayDoctors.length; i++)
-                          StaggeredEntrance(
-                            index: i,
-                            stepDelay: const Duration(milliseconds: 55),
-                            beginOffset: const Offset(0, 0.05),
-                            child: DoctorCard(doctor: displayDoctors[i]),
-                          ),
-                      ],
+                    // Render top real doctors in an attractive horizontal slider
+                    final displayDoctors = doctors.take(6).toList();
+                    return SizedBox(
+                      height: 238,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        physics: const BouncingScrollPhysics(),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 4,
+                        ),
+                        itemCount: displayDoctors.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 12),
+                        itemBuilder: (context, i) => DoctorSliderCard(
+                          doctor: displayDoctors[i],
+                        ),
+                      ),
                     );
                   },
                   loading: _doctorSkeletons,

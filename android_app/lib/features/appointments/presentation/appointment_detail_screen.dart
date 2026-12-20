@@ -179,29 +179,65 @@ class _DetailBody extends ConsumerWidget {
             ],
           ),
         ),
-        if (_hasPatientInfo(a)) ...[
+        if (_hasPatientInfo(a) || a.symptom != null) ...[
           const SizedBox(height: 14),
-          InfoCard(
-            title: 'Patient',
-            icon: LucideIcons.user,
-            child: Column(
-              children: [
-                if (a.patientName != null) DetailRow(label: 'Name', value: a.patientName!),
-                if (a.patientRelation != null)
-                  DetailRow(label: 'Booked for', value: a.patientRelation == 'self' ? 'Self' : 'Family member'),
-                if (a.patientPhone != null) DetailRow(label: 'Phone', value: a.patientPhone!),
-                if (a.patientEmail != null) DetailRow(label: 'Email', value: a.patientEmail!),
-                if (_vitals(a) != null) DetailRow(label: 'Details', value: _vitals(a)!),
-              ],
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.borderSoft),
             ),
-          ),
-        ],
-        if (a.symptom != null) ...[
-          const SizedBox(height: 14),
-          InfoCard(
-            title: 'Symptoms / concern',
-            icon: LucideIcons.activity,
-            child: Text(a.symptom!, style: const TextStyle(fontSize: 13.5, color: AppColors.headingText, height: 1.45)),
+            child: Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                leading: const Icon(LucideIcons.user, size: 18, color: AppColors.primary),
+                title: const Text(
+                  'Patient & concern details',
+                  style: TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.headingText,
+                  ),
+                ),
+                subtitle: a.patientName != null
+                    ? Text(
+                        a.patientName!,
+                        style: const TextStyle(fontSize: 12, color: AppColors.bodyText),
+                      )
+                    : null,
+                children: [
+                  if (a.patientName != null)
+                    DetailRow(label: 'Name', value: a.patientName!),
+                  if (a.patientRelation != null)
+                    DetailRow(
+                      label: 'Booked for',
+                      value: a.patientRelation == 'self' ? 'Self' : 'Family member',
+                    ),
+                  if (a.patientPhone != null)
+                    DetailRow(label: 'Phone', value: a.patientPhone!),
+                  if (a.patientEmail != null)
+                    DetailRow(label: 'Email', value: a.patientEmail!),
+                  if (_vitals(a) != null)
+                    DetailRow(label: 'Details', value: _vitals(a)!),
+                  if (a.symptom != null) ...[
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        'Concern: ${a.symptom!}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.headingText,
+                          height: 1.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ],
         if (a.paymentStatus.toLowerCase() == 'pending' && a.isUpcoming) ...[

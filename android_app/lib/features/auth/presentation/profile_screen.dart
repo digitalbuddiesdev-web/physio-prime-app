@@ -36,6 +36,9 @@ class ProfileScreen extends ConsumerStatefulWidget {
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   int _selectedTabIndex = 0;
+  bool _showMoreProfileDetails = false;
+  bool _showPasswordForm = false;
+  bool _showDeleteSection = false;
 
   // Password controllers for Tab 3 (Privacy & Security)
   final _currentPasswordController = TextEditingController();
@@ -1014,61 +1017,82 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           const SizedBox(height: 18),
 
-          // 7 Account Details fields matching the website layout:
-          // 1. Full Name
+          // Essential Account Details upfront
           _buildDetailCard(label: 'Full Name', value: user.fullName?.isNotEmpty == true ? user.fullName! : '—'),
           const SizedBox(height: 10),
-
-          // 2. Email Address
           _buildDetailCard(label: 'Email Address', value: user.email.isNotEmpty ? user.email : '—'),
           const SizedBox(height: 10),
-
-          // 3 & 4. Phone Number & Gender (Side by side on mobile)
-          Row(
-            children: [
-              Expanded(
-                child: _buildDetailCard(
-                  label: 'Phone Number',
-                  value: user.phone?.isNotEmpty == true ? user.phone! : '—',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildDetailCard(
-                  label: 'Gender',
-                  value: user.gender?.isNotEmpty == true ? user.gender! : '—',
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // 5 & 6. Date of Birth & Weight / Height (Side by side on mobile)
-          Row(
-            children: [
-              Expanded(
-                child: _buildDetailCard(
-                  label: 'Date of Birth',
-                  value: user.dateOfBirth?.isNotEmpty == true ? user.dateOfBirth! : '—',
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildDetailCard(
-                  label: 'Weight / Height',
-                  value: weightHeight,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // 7. Address
           _buildDetailCard(
-            label: 'Address',
-            value: user.address?.isNotEmpty == true ? user.address! : '—',
+            label: 'Phone Number',
+            value: user.phone?.isNotEmpty == true ? user.phone! : '—',
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 10),
+
+          InkWell(
+            onTap: () => setState(
+              () => _showMoreProfileDetails = !_showMoreProfileDetails,
+            ),
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    _showMoreProfileDetails
+                        ? 'Hide health & address details'
+                        : 'Show health & address details',
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  Icon(
+                    _showMoreProfileDetails
+                        ? LucideIcons.chevronUp
+                        : LucideIcons.chevronDown,
+                    size: 16,
+                    color: AppColors.primary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          if (_showMoreProfileDetails) ...[
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: _buildDetailCard(
+                    label: 'Gender',
+                    value: user.gender?.isNotEmpty == true ? user.gender! : '—',
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _buildDetailCard(
+                    label: 'Date of Birth',
+                    value: user.dateOfBirth?.isNotEmpty == true
+                        ? user.dateOfBirth!
+                        : '—',
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            _buildDetailCard(
+              label: 'Weight / Height',
+              value: weightHeight,
+            ),
+            const SizedBox(height: 10),
+            _buildDetailCard(
+              label: 'Address',
+              value: user.address?.isNotEmpty == true ? user.address! : '—',
+            ),
+          ],
+          const SizedBox(height: 20),
 
           // Replay App Tour Button
           SizedBox(
@@ -1537,136 +1561,182 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               height: 1.35,
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 18),
 
-          // Change Account Password Subheader
-          Row(
-            children: [
-              const Icon(LucideIcons.key, size: 16, color: Color(0xFF0F172A)),
-              const SizedBox(width: 8),
-              Text(
-                'Change Account Password',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0F172A),
+          // Collapsible Change Password Section
+          InkWell(
+            onTap: () => setState(() => _showPasswordForm = !_showPasswordForm),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF8FAFC),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFE2E8F0)),
+              ),
+              child: Row(
+                children: [
+                  const Icon(LucideIcons.key, size: 17, color: AppColors.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Change Account Password',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFF0F172A),
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    _showPasswordForm
+                        ? LucideIcons.chevronUp
+                        : LucideIcons.chevronDown,
+                    size: 17,
+                    color: const Color(0xFF64748B),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          if (_showPasswordForm) ...[
+            const SizedBox(height: 14),
+            _buildPasswordLabel('Current Password *'),
+            const SizedBox(height: 6),
+            _buildPasswordField(
+              controller: _currentPasswordController,
+              hint: '••••••••',
+              obscureText: _obscureCurrent,
+              onToggleObscure: () =>
+                  setState(() => _obscureCurrent = !_obscureCurrent),
+            ),
+            const SizedBox(height: 12),
+            _buildPasswordLabel('New Password *'),
+            const SizedBox(height: 6),
+            _buildPasswordField(
+              controller: _newPasswordController,
+              hint: 'At least 8 characters',
+              obscureText: _obscureNew,
+              onToggleObscure: () => setState(() => _obscureNew = !_obscureNew),
+            ),
+            const SizedBox(height: 12),
+            _buildPasswordLabel('Confirm New Password *'),
+            const SizedBox(height: 6),
+            _buildPasswordField(
+              controller: _confirmPasswordController,
+              hint: '••••••••',
+              obscureText: _obscureConfirm,
+              onToggleObscure: () =>
+                  setState(() => _obscureConfirm = !_obscureConfirm),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 48,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: _isUpdatingPassword ? null : _handlePasswordUpdate,
+                icon: _isUpdatingPassword
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white),
+                      )
+                    : const Icon(LucideIcons.key, size: 16, color: Colors.white),
+                label: Text(
+                  _isUpdatingPassword ? 'Updating...' : 'Update Password',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          // Field 1: Current Password
-          _buildPasswordLabel('Current Password *'),
-          const SizedBox(height: 6),
-          _buildPasswordField(
-            controller: _currentPasswordController,
-            hint: '••••••••',
-            obscureText: _obscureCurrent,
-            onToggleObscure: () => setState(() => _obscureCurrent = !_obscureCurrent),
-          ),
+            ),
+          ],
           const SizedBox(height: 14),
 
-          // Field 2: New Password
-          _buildPasswordLabel('New Password *'),
-          const SizedBox(height: 6),
-          _buildPasswordField(
-            controller: _newPasswordController,
-            hint: 'At least 8 characters',
-            obscureText: _obscureNew,
-            onToggleObscure: () => setState(() => _obscureNew = !_obscureNew),
-          ),
-          const SizedBox(height: 14),
-
-          // Field 3: Confirm New Password
-          _buildPasswordLabel('Confirm New Password *'),
-          const SizedBox(height: 6),
-          _buildPasswordField(
-            controller: _confirmPasswordController,
-            hint: '••••••••',
-            obscureText: _obscureConfirm,
-            onToggleObscure: () => setState(() => _obscureConfirm = !_obscureConfirm),
-          ),
-          const SizedBox(height: 20),
-
-          // Update Password Button
-          SizedBox(
-            height: 48,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          // Collapsible Delete Account Section
+          InkWell(
+            onTap: () =>
+                setState(() => _showDeleteSection = !_showDeleteSection),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF2F2),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFFECACA)),
               ),
-              onPressed: _isUpdatingPassword ? null : _handlePasswordUpdate,
-              icon: _isUpdatingPassword
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Icon(LucideIcons.key, size: 16, color: Colors.white),
-              label: Text(
-                _isUpdatingPassword ? 'Updating...' : 'Update Password',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                ),
+              child: Row(
+                children: [
+                  const Icon(LucideIcons.alertTriangle,
+                      size: 17, color: Color(0xFFEF4444)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Delete Account',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: const Color(0xFFEF4444),
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    _showDeleteSection
+                        ? LucideIcons.chevronUp
+                        : LucideIcons.chevronDown,
+                    size: 17,
+                    color: const Color(0xFFEF4444),
+                  ),
+                ],
               ),
             ),
           ),
-          const SizedBox(height: 28),
-          const Divider(color: Color(0xFFF1F5F9), height: 1),
-          const SizedBox(height: 24),
 
-          // iOS App Store Requirement: In-App Account Deletion
-          Row(
-            children: [
-              const Icon(LucideIcons.alertTriangle, size: 16, color: Color(0xFFEF4444)),
-              const SizedBox(width: 8),
-              Text(
-                'Delete Account',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFFEF4444),
-                ),
+          if (_showDeleteSection) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Permanently delete your PhysioPrime patient account, health profile, session history, and stored medical prescriptions. This action is irreversible.',
+              style: GoogleFonts.inter(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w400,
+                color: const Color(0xFF64748B),
+                height: 1.4,
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Permanently delete your PhysioPrime patient account, health profile, session history, and stored medical prescriptions. This action is irreversible.',
-            style: GoogleFonts.inter(
-              fontSize: 12.5,
-              fontWeight: FontWeight.w400,
-              color: const Color(0xFF64748B),
-              height: 1.4,
             ),
-          ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 48,
-            child: OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFFEF4444),
-                side: const BorderSide(color: Color(0xFFFCA5A5), width: 1.2),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                backgroundColor: const Color(0xFFFEF2F2),
-              ),
-              onPressed: () => _confirmAccountDeletion(context),
-              icon: const Icon(LucideIcons.trash2, size: 16, color: Color(0xFFEF4444)),
-              label: Text(
-                'Delete Account Permanently',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFFEF4444),
+            const SizedBox(height: 14),
+            SizedBox(
+              height: 48,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFEF4444),
+                  side: const BorderSide(color: Color(0xFFFCA5A5), width: 1.2),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14)),
+                  backgroundColor: const Color(0xFFFEF2F2),
+                ),
+                onPressed: () => _confirmAccountDeletion(context),
+                icon: const Icon(LucideIcons.trash2,
+                    size: 16, color: Color(0xFFEF4444)),
+                label: Text(
+                  'Delete Account Permanently',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFFEF4444),
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

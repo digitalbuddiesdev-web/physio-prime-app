@@ -260,27 +260,27 @@ class _DoctorAppointmentCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
                   Container(
-                    width: 46,
-                    height: 46,
+                    width: 42,
+                    height: 42,
                     decoration: BoxDecoration(
                       color: isOnline
                           ? const Color(0xFFCCFBF1)
                           : const Color(0xFFE0F2FE),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       isOnline ? LucideIcons.video : LucideIcons.home,
                       color: isOnline
                           ? const Color(0xFF0D9488)
                           : const Color(0xFF0284C7),
-                      size: 21,
+                      size: 19,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -294,7 +294,7 @@ class _DoctorAppointmentCard extends StatelessWidget {
                               child: Text(
                                 appointment.patientName,
                                 style: const TextStyle(
-                                  fontSize: 16,
+                                  fontSize: 15.5,
                                   fontWeight: FontWeight.w800,
                                   color: Color(0xFF0F172A),
                                 ),
@@ -305,7 +305,7 @@ class _DoctorAppointmentCard extends StatelessWidget {
                             Text(
                               Money.fromPaise(appointment.feePaise),
                               style: const TextStyle(
-                                fontSize: 15,
+                                fontSize: 14.5,
                                 fontWeight: FontWeight.w800,
                                 color: Color(0xFF0891B2),
                               ),
@@ -314,7 +314,7 @@ class _DoctorAppointmentCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${appointment.bookingId} · ${isOnline ? 'Online Video' : 'Home Visit'}',
+                          isOnline ? 'Online Video Consultation' : 'Home Visit',
                           style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF64748B),
@@ -326,21 +326,6 @@ class _DoctorAppointmentCard extends StatelessWidget {
                   ),
                 ],
               ),
-              if (appointment.symptom != null &&
-                  appointment.symptom!.trim().isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(
-                  'Concern: ${appointment.symptom}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: Color(0xFF334155),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              const Divider(height: 1, color: Color(0xFFF1F5F9)),
               const SizedBox(height: 10),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,

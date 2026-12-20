@@ -336,24 +336,15 @@ class _DoctorNotifTile extends ConsumerWidget {
                       const SizedBox(height: 4),
                       Text(
                         n.body!,
-                        maxLines: 2,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12.5,
                           color: Color(0xFF475569),
-                          height: 1.4,
+                          height: 1.35,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 6),
-                    Text(
-                      'Tap to view details',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: meta.color,
-                      ),
-                    ),
                   ],
                 ),
               ),
