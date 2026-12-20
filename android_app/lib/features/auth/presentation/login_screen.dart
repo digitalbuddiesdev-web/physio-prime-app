@@ -32,7 +32,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   late bool _isRegister;
   String? _returnTarget;
-  bool _useOtpMode = false;
+  bool _useOtpMode = true;
   bool _otpSent = false;
   final _formKey = GlobalKey<FormState>();
 
@@ -313,7 +313,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: InkWell(
                         onTap: () {
                           if (_isRegister) {
-                            setState(() => _isRegister = false);
+                            setState(() {
+                              _isRegister = false;
+                              _useOtpMode = true;
+                              _otpSent = false;
+                            });
                           }
                         },
                         borderRadius: BorderRadius.circular(12),
@@ -424,30 +428,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               Expanded(
                                 child: GestureDetector(
                                   onTap: () => setState(() {
-                                    _useOtpMode = false;
-                                    _otpSent = false;
-                                  }),
-                                  child: AnimatedContainer(
-                                    duration: const Duration(milliseconds: 160),
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: !_useOtpMode ? const Color(0xFF0891B2) : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(8),
-                                    ),
-                                    child: Text(
-                                      'Password',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                        color: !_useOtpMode ? Colors.white : const Color(0xFF64748B),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Expanded(
-                                child: GestureDetector(
-                                  onTap: () => setState(() {
                                     _useOtpMode = true;
                                     _otpSent = false;
                                   }),
@@ -464,6 +444,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
                                         color: _useOtpMode ? Colors.white : const Color(0xFF64748B),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () => setState(() {
+                                    _useOtpMode = false;
+                                    _otpSent = false;
+                                  }),
+                                  child: AnimatedContainer(
+                                    duration: const Duration(milliseconds: 160),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: !_useOtpMode ? const Color(0xFF0891B2) : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      'Password',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: !_useOtpMode ? Colors.white : const Color(0xFF64748B),
                                       ),
                                     ),
                                   ),
@@ -495,22 +499,38 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ],
 
                       // Email or Phone
-                      _buildFieldLabel(_isRegister ? 'Email Address' : 'Email or Mobile Number'),
+                      _buildFieldLabel(
+                        _isRegister
+                            ? 'Email Address'
+                            : (_useOtpMode ? 'Phone Number' : 'Email or Mobile Number'),
+                      ),
                       const SizedBox(height: 6),
                       TextFormField(
                         controller: _emailOrPhoneController,
                         enabled: !(_useOtpMode && _otpSent),
-                        keyboardType: TextInputType.emailAddress,
+                        keyboardType: (!_isRegister && _useOtpMode)
+                            ? TextInputType.phone
+                            : TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                         decoration: _inputDecoration(
-                          hint: _isRegister ? 'name@example.com' : 'name@example.com or 10-digit mobile',
-                          prefixIcon: _isRegister ? LucideIcons.mail : LucideIcons.userCheck,
+                          hint: _isRegister
+                              ? 'name@example.com'
+                              : (_useOtpMode
+                                  ? 'Enter 10-digit WhatsApp mobile number'
+                                  : 'name@example.com or 10-digit mobile'),
+                          prefixIcon: _isRegister
+                              ? LucideIcons.mail
+                              : (_useOtpMode
+                                  ? LucideIcons.phone
+                                  : LucideIcons.userCheck),
                         ),
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
                             return _isRegister
                                 ? 'Please enter your email address'
-                                : 'Please enter your email or phone number';
+                                : (_useOtpMode
+                                    ? 'Please enter your mobile number'
+                                    : 'Please enter your email or phone number');
                           }
                           if (_isRegister && !val.contains('@')) {
                             return 'Please enter a valid email address';

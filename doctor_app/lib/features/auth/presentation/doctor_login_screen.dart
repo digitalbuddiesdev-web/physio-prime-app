@@ -19,7 +19,7 @@ class _DoctorLoginScreenState extends ConsumerState<DoctorLoginScreen> {
   final _passwordController = TextEditingController();
   final _otpController = TextEditingController();
 
-  bool _useOtpMode = false;
+  bool _useOtpMode = true;
   bool _otpSent = false;
   bool _obscurePassword = true;
 
@@ -206,34 +206,6 @@ class _DoctorLoginScreenState extends ConsumerState<DoctorLoginScreen> {
                             Expanded(
                               child: GestureDetector(
                                 onTap: () => setState(() {
-                                  _useOtpMode = false;
-                                  _otpSent = false;
-                                }),
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 160),
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    color: !_useOtpMode
-                                        ? const Color(0xFF0891B2)
-                                        : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    'Password',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      color: !_useOtpMode
-                                          ? Colors.white
-                                          : const Color(0xFF64748B),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() {
                                   _useOtpMode = true;
                                   _otpSent = false;
                                 }),
@@ -259,12 +231,42 @@ class _DoctorLoginScreenState extends ConsumerState<DoctorLoginScreen> {
                                 ),
                               ),
                             ),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => setState(() {
+                                  _useOtpMode = false;
+                                  _otpSent = false;
+                                }),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: !_useOtpMode
+                                        ? const Color(0xFF0891B2)
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    'Password',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: !_useOtpMode
+                                          ? Colors.white
+                                          : const Color(0xFF64748B),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
                           ],
                         ),
                       ),
-                      const Text(
-                        'Doctor Email or Mobile Number',
-                        style: TextStyle(
+                      Text(
+                        _useOtpMode
+                            ? 'Registered Mobile Number'
+                            : 'Doctor Email or Mobile Number',
+                        style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
                           color: Color(0xFF334155),
@@ -274,15 +276,23 @@ class _DoctorLoginScreenState extends ConsumerState<DoctorLoginScreen> {
                       TextFormField(
                         controller: _identifierController,
                         enabled: !(_useOtpMode && _otpSent),
-                        keyboardType: TextInputType.emailAddress,
+                        keyboardType: _useOtpMode
+                            ? TextInputType.phone
+                            : TextInputType.emailAddress,
                         textInputAction: TextInputAction.next,
                         decoration: _inputDecoration(
-                          hint: 'doctor@physio-prime.in or 10-digit phone',
-                          prefixIcon: LucideIcons.userCheck,
+                          hint: _useOtpMode
+                              ? 'Enter 10-digit WhatsApp mobile number'
+                              : 'doctor@physio-prime.in or 10-digit phone',
+                          prefixIcon: _useOtpMode
+                              ? LucideIcons.phone
+                              : LucideIcons.userCheck,
                         ),
                         validator: (val) {
                           if (val == null || val.trim().isEmpty) {
-                            return 'Enter your registered email or mobile number';
+                            return _useOtpMode
+                                ? 'Enter your registered mobile number'
+                                : 'Enter your registered email or mobile number';
                           }
                           return null;
                         },
