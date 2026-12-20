@@ -139,6 +139,8 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
   PatientGender? _gender;
   PaymentMode _paymentMode = PaymentMode.prepay;
   bool _showSummaryDetails = false;
+  final GlobalKey _patientDetailsKey = GlobalKey();
+  final GlobalKey _termsKey = GlobalKey();
   bool _termsAgreed = false;
   bool _showGenderError = false;
   bool _showTermsError = false;
@@ -397,19 +399,49 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
       _showSlotError = apiSlot == null;
     });
 
-    if (apiSlot == null) {
-      showAppSnack(context, 'Please select a time window before continuing.', error: true);
-      return null;
-    }
-
-    if (!formValid || _gender == null || !_termsAgreed) {
-      showAppSnack(context, 'Please complete all required fields and accept terms.', error: true);
-      return null;
-    }
-
     final doctor = _selectedDoctorInfo ?? (_selectedDoctor != null ? _doctorToInfo(_selectedDoctor!) : null);
     if (doctor == null) {
-      showAppSnack(context, 'Doctor information is missing. Please reselect a doctor.', error: true);
+      setState(() => _currentStep = 2);
+      showAppSnack(context, 'Please choose your preferred doctor first.', error: true);
+      return null;
+    }
+
+    if (apiSlot == null) {
+      setState(() => _currentStep = 3);
+      showAppSnack(context, 'Please choose a preferred date & time window first.', error: true);
+      return null;
+    }
+
+    if (!formValid || _gender == null) {
+      final ctx = _patientDetailsKey.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOut,
+        );
+      }
+      final msg = _gender == null
+          ? 'Please select patient gender first.'
+          : 'Please enter all required patient & visit details.';
+      showAppSnack(context, msg, error: true);
+      return null;
+    }
+
+    if (!_termsAgreed) {
+      final ctx = _termsKey.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOut,
+        );
+      }
+      showAppSnack(
+        context,
+        'Please accept the Terms of Service & Cancellation Policy to continue.',
+        error: true,
+      );
       return null;
     }
 
@@ -483,6 +515,9 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFB),
+      bottomNavigationBar: _currentStep == 4
+          ? _buildStep4StickyBar(context, flow)
+          : null,
       appBar: PreferredSize(
         preferredSize: const Size.fromHeight(56),
         child: Container(
@@ -1829,6 +1864,7 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
           // 2. PATIENT DETAILS CARD (Matches Reference Image 5)
           // ===================================================================
           Container(
+            key: _patientDetailsKey,
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
@@ -2550,6 +2586,7 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
           // 5. TERMS & CONDITIONS CHECKBOX (Matches Reference Image 6)
           // ===================================================================
           Row(
+            key: _termsKey,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               SizedBox(
@@ -2719,7 +2756,38 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
             ),
           ],
 
-          Container(
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStep4StickyBar(BuildContext context, BookingFlowState flow) {
+    final doctor = _selectedDoctorInfo ??
+        (_selectedDoctor != null ? _doctorToInfo(_selectedDoctor!) : null);
+    final feePaise = doctor?.feePaise;
+    final isHome = _selectedMode == ConsultationMode.home;
+    final effectivePaymentMode = isHome ? _paymentMode : PaymentMode.prepay;
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + bottomPad),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1.2)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0D0F172A),
+            blurRadius: 14,
+            offset: Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 540),
+          child: Container(
+            width: double.infinity,
             height: 52,
             decoration: BoxDecoration(
               gradient: const LinearGradient(
@@ -2737,21 +2805,13 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
               ],
             ),
             child: ElevatedButton(
-              onPressed: () {
-                if (!isHome || _customAreaEntry || areaOptions.isEmpty) {
-                  _submitBooking();
-                } else {
-                  if (_areaController.text.trim().isEmpty && areaOptions.isNotEmpty) {
-                    showAppSnack(context, 'Please select your Area / Locality for the home visit.', error: true);
-                    return;
-                  }
-                  _submitBooking();
-                }
-              },
+              onPressed: flow.isBusy ? null : _submitBooking,
               style: ElevatedButton.styleFrom(
                 backgroundColor: Colors.transparent,
                 shadowColor: Colors.transparent,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
               ),
               child: Text(
                 effectivePaymentMode == PaymentMode.prepay
@@ -2765,7 +2825,7 @@ class _BookingWizardScreenState extends ConsumerState<BookingWizardScreen> {
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

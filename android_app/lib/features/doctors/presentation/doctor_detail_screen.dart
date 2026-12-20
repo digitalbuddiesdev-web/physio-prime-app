@@ -61,6 +61,8 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
   bool _bioExpanded = false;
   bool _showAllExpertise = false;
   bool _coverageExpanded = false;
+  final GlobalKey _modeSectionKey = GlobalKey();
+  final GlobalKey _slotsSectionKey = GlobalKey();
 
   late final List<DateTime> _upcomingDates;
 
@@ -181,23 +183,82 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
   }
 
   void _proceedToBooking(DoctorModel doc, SlotModel? activeSlot) {
+    if (_selectedTabIndex != 1) {
+      setState(() => _selectedTabIndex = 1);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _validateAndProceedOnBookingTab(doc, activeSlot);
+      });
+      return;
+    }
+    _validateAndProceedOnBookingTab(doc, activeSlot);
+  }
+
+  void _validateAndProceedOnBookingTab(
+    DoctorModel doc,
+    SlotModel? activeSlot,
+  ) {
+    if (_selectedMode.isEmpty ||
+        (_selectedMode == 'home' && !doc.homeVisitsEnabled) ||
+        (_selectedMode == 'online' && !doc.onlineVisitsEnabled)) {
+      final ctx = _modeSectionKey.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+      showAppSnack(
+        context,
+        'Please choose your preferred consultation mode first.',
+        error: true,
+      );
+      return;
+    }
+
+    if (activeSlot == null) {
+      final ctx = _slotsSectionKey.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+      showAppSnack(
+        context,
+        'Please choose a preferred date & time slot first.',
+        error: true,
+      );
+      return;
+    }
+
     final selectedDate = _upcomingDates[_selectedDateIndex];
-    final activeHomeFee = _selectedCategoryOption != null ? _selectedCategoryOption!.feeHome : doc.fees.home;
-    final activeOnlineFee = _selectedCategoryOption != null ? _selectedCategoryOption!.feeOnline : doc.fees.online;
+    final activeHomeFee = _selectedCategoryOption != null
+        ? _selectedCategoryOption!.feeHome
+        : doc.fees.home;
+    final activeOnlineFee = _selectedCategoryOption != null
+        ? _selectedCategoryOption!.feeOnline
+        : doc.fees.online;
     final activeFee = _selectedMode == 'home' ? activeHomeFee : activeOnlineFee;
 
     context.push(
       '/booking-flow',
       extra: {
-        'initialStep': activeSlot != null ? 4 : 3,
+        'initialStep': 4,
         'doctor': doc,
         'mode': _selectedMode,
         'selectedDate': selectedDate,
         'selectedSlot': activeSlot,
         'categoryId': _selectedCategoryOption?.categoryId ??
-            (doc.categoryOptions.isNotEmpty ? doc.categoryOptions.first.categoryId : null),
+            (doc.categoryOptions.isNotEmpty
+                ? doc.categoryOptions.first.categoryId
+                : null),
         'categoryTitle': _selectedCategoryOption?.title ??
-            (doc.categoryOptions.isNotEmpty ? doc.categoryOptions.first.title : null),
+            (doc.categoryOptions.isNotEmpty
+                ? doc.categoryOptions.first.title
+                : null),
         'fee': activeFee,
       },
     );
@@ -239,8 +300,36 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
       onlineEnabled: doc.onlineVisitsEnabled,
     ) ?? '';
 
+    final activeHomeFee = _selectedCategoryOption != null
+        ? _selectedCategoryOption!.feeHome
+        : doc.fees.home;
+    final activeOnlineFee = _selectedCategoryOption != null
+        ? _selectedCategoryOption!.feeOnline
+        : doc.fees.online;
+    final activeFee = _selectedMode == 'home' ? activeHomeFee : activeOnlineFee;
+    final selectedDate = _upcomingDates[_selectedDateIndex];
+    final stickySlotsAsync = ref.watch(
+      slotAvailabilityProvider(
+        SlotQuery(doctorSlug: doc.slug, date: IstTime.apiDate(selectedDate)),
+      ),
+    );
+    final stickyAvailable = stickySlotsAsync.valueOrNull?.windows
+            .where((w) => w.available)
+            .toList() ??
+        const <SlotModel>[];
+    final stickyEffectiveSlot = (_selectedSlotModel != null &&
+            stickyAvailable.any((w) => w.slot == _selectedSlotModel!.slot))
+        ? _selectedSlotModel
+        : (stickyAvailable.isNotEmpty ? stickyAvailable.first : null);
+
     return Scaffold(
       backgroundColor: Colors.white,
+      bottomNavigationBar: _buildStickyBookBar(
+        context,
+        doc,
+        activeFee,
+        stickyEffectiveSlot,
+      ),
       body: Stack(
         children: [
           SingleChildScrollView(
@@ -660,9 +749,6 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
   Widget _buildTabBookAppointment(DoctorModel doc) {
     final activeHomeFee = _selectedCategoryOption != null ? _selectedCategoryOption!.feeHome : doc.fees.home;
     final activeOnlineFee = _selectedCategoryOption != null ? _selectedCategoryOption!.feeOnline : doc.fees.online;
-    final activeFee = _selectedMode == 'home' ? activeHomeFee : activeOnlineFee;
-    final canBook = (_selectedMode == 'home' && doc.homeVisitsEnabled) ||
-        (_selectedMode == 'online' && doc.onlineVisitsEnabled);
     final selectedDate = _upcomingDates[_selectedDateIndex];
     final slotsAsync = ref.watch(
       slotAvailabilityProvider(SlotQuery(doctorSlug: doc.slug, date: IstTime.apiDate(selectedDate))),
@@ -685,6 +771,7 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
         // 2. Consultation Mode Selection
         Text(
           'Consultation Mode',
+          key: _modeSectionKey,
           style: GoogleFonts.plusJakartaSans(
             fontSize: 16,
             fontWeight: FontWeight.w800,
@@ -821,6 +908,7 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
         // 4. Live Time Slots Section (GET /doctors/:slug/slots)
         Text(
           'Select Time Window',
+          key: _slotsSectionKey,
           style: GoogleFonts.plusJakartaSans(
             fontSize: 16,
             fontWeight: FontWeight.w800,
@@ -956,60 +1044,83 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
 
         // 5. Home Visit Coverage
         _buildHomeVisitCoverage(doc),
-        const SizedBox(height: 28),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
 
-        // 6. Bottom CTA Button: Book Appointment with Price
-        Container(
-          width: double.infinity,
-          height: 56,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF009AA6), Color(0xFF26B4BD)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+  Widget _buildStickyBookBar(
+    BuildContext context,
+    DoctorModel doc,
+    num activeFee,
+    SlotModel? effectiveSlot,
+  ) {
+    final bottomPad = MediaQuery.paddingOf(context).bottom;
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + bottomPad),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFF1F5F9), width: 1.2)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0D0F172A),
+            blurRadius: 14,
+            offset: Offset(0, -4),
+          ),
+        ],
+      ),
+      child: Container(
+        width: double.infinity,
+        height: 54,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF009AA6), Color(0xFF26B4BD)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x33009AA6),
+              blurRadius: 10,
+              offset: Offset(0, 4),
             ),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x33009AA6),
-                blurRadius: 10,
-                offset: Offset(0, 4),
+          ],
+        ),
+        child: ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.transparent,
+            shadowColor: Colors.transparent,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+          ),
+          onPressed: () => _proceedToBooking(doc, effectiveSlot),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Book Appointment',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+              Text(
+                '₹${activeFee.toInt()}',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
               ),
             ],
           ),
-          child: ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.transparent,
-              shadowColor: Colors.transparent,
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-            ),
-            onPressed: canBook ? () => _proceedToBooking(doc, effectiveSlot) : null,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'Book Appointment',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.white,
-                  ),
-                ),
-                Text(
-                  '₹${activeFee.toInt()}',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
-            ),
-          ),
         ),
-      ],
+      ),
     );
   }
 
