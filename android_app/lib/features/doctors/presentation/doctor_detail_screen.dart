@@ -313,23 +313,23 @@ class _DoctorDetailScreenState extends ConsumerState<DoctorDetailScreen> {
             children: [
               // Framed Portrait Image (BoxFit.cover, white ring & soft shadow)
               Container(
-                padding: const EdgeInsets.all(3.5),
+                padding: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(26),
                   boxShadow: const [
                     BoxShadow(
-                      color: Color(0x1E0891B2),
-                      blurRadius: 16,
-                      offset: Offset(0, 6),
+                      color: Color(0x220891B2),
+                      blurRadius: 18,
+                      offset: Offset(0, 7),
                     ),
                   ],
                 ),
                 child: DoctorPortraitImage(
                   photo: doc.photo,
-                  width: 92,
-                  height: 104,
-                  borderRadius: 20,
+                  width: 116,
+                  height: 134,
+                  borderRadius: 22,
                 ),
               ),
               const SizedBox(width: 16),

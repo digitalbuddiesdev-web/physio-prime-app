@@ -8,7 +8,7 @@ import '../../../../core/widgets/fluid_pressable.dart';
 import '../../domain/doctor_model.dart';
 
 /// Shared Doctor portrait widget with consistent `BoxFit.cover` framing,
-/// clean loading placeholder, and graceful fallback across all screens.
+/// safe finite memory-cache sizing, loading placeholder, and graceful fallback.
 class DoctorPortraitImage extends StatelessWidget {
   final String? photo;
   final double width;
@@ -18,9 +18,9 @@ class DoctorPortraitImage extends StatelessWidget {
   const DoctorPortraitImage({
     super.key,
     required this.photo,
-    this.width = 76,
-    this.height = 76,
-    this.borderRadius = 16,
+    this.width = 84,
+    this.height = 92,
+    this.borderRadius = 18,
   });
 
   @override
@@ -32,7 +32,7 @@ class DoctorPortraitImage extends StatelessWidget {
         height: height,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [Color(0xFFE0F7FA), Color(0xFFF1F5F9)],
+            colors: [Color(0xFFE6F7FA), Color(0xFFF0FDFA)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -59,14 +59,14 @@ class DoctorPortraitImage extends StatelessWidget {
         imageUrl: p,
         width: width,
         height: height,
-        memCacheWidth: (width * 2.5).round(),
-        memCacheHeight: (height * 2.5).round(),
+        memCacheWidth: width.isFinite ? (width * 2.5).round() : null,
+        memCacheHeight: height.isFinite ? (height * 2.5).round() : null,
         fit: BoxFit.cover,
         alignment: Alignment.topCenter,
         placeholder: (_, _) => Container(
           width: width,
           height: height,
-          color: const Color(0xFFF1F5F9),
+          color: const Color(0xFFEAF6F8),
           child: const Center(
             child: SizedBox(
               width: 18,
@@ -85,6 +85,8 @@ class DoctorPortraitImage extends StatelessWidget {
   }
 
   Widget _fallback() {
+    final iconSize =
+        width.isFinite ? (width * 0.42).clamp(24.0, 44.0) : 38.0;
     return Container(
       width: width,
       height: height,
@@ -92,7 +94,7 @@ class DoctorPortraitImage extends StatelessWidget {
       child: Center(
         child: Icon(
           LucideIcons.userRound,
-          size: (width * 0.44).clamp(24.0, 44.0),
+          size: iconSize,
           color: const Color(0xFF0891B2),
         ),
       ),
@@ -131,224 +133,296 @@ class DoctorCard extends StatelessWidget {
       margin: margin,
       decoration: BoxDecoration(
         color: isSelected ? const Color(0xFFF0FDFA) : Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
           color: isSelected
               ? const Color(0xFF0891B2)
-              : const Color(0xFFE2E8F0).withValues(alpha: 0.7),
+              : const Color(0xFFE2E8F0).withValues(alpha: 0.85),
           width: isSelected ? 1.8 : 1.0,
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0A0F172A),
-            blurRadius: 12,
-            offset: Offset(0, 4),
+            color: Color(0x0C0F172A),
+            blurRadius: 16,
+            offset: Offset(0, 5),
           ),
         ],
       ),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(22),
           onTap: onTap ??
               () => context.push('/doctor/${doctor.slug}', extra: doctor),
           child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                DoctorPortraitImage(
-                  photo: doctor.photo,
-                  width: 74,
-                  height: 74,
-                  borderRadius: 16,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              doctor.name,
-                              style: const TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF0F172A),
-                                letterSpacing: -0.2,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (doctor.verified) ...[
-                            const SizedBox(width: 4),
-                            const Icon(
-                              Icons.verified_rounded,
-                              size: 15,
-                              color: Color(0xFF0891B2),
-                            ),
-                          ],
-                          if (isSelected) ...[
-                            const SizedBox(width: 6),
-                            const Icon(
-                              LucideIcons.circleCheck,
-                              size: 17,
-                              color: Color(0xFF0891B2),
-                            ),
-                          ],
-                        ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0FDFA),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFFCCFBF1)),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        doctor.specialty,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w500,
-                          color: Color(0xFF64748B),
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: DoctorPortraitImage(
+                        photo: doctor.photo,
+                        width: 82,
+                        height: 90,
+                        borderRadius: 16,
                       ),
-                      const SizedBox(height: 7),
-                      Row(
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFFBEB),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: const Color(0xFFFEF3C7),
-                              ),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.star_rounded,
-                                  size: 14,
-                                  color: Color(0xFFF59E0B),
-                                ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  doctor.ratingDisplay,
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  doctor.name,
                                   style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFFD97706),
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: Color(0xFF0F172A),
+                                    letterSpacing: -0.2,
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
-                              ],
-                            ),
-                          ),
-                          if (doctor.experienceYears > 0) ...[
-                            const SizedBox(width: 8),
-                            Text(
-                              '${doctor.experienceYears}+ yrs',
-                              style: const TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF475569),
                               ),
-                            ),
-                          ],
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
+                              if (doctor.verified) ...[
+                                const SizedBox(width: 4),
                                 const Icon(
-                                  LucideIcons.mapPin,
-                                  size: 12,
-                                  color: Color(0xFF94A3B8),
-                                ),
-                                const SizedBox(width: 3),
-                                Flexible(
-                                  child: Text(
-                                    doctor.distanceDisplay,
-                                    style: const TextStyle(
-                                      fontSize: 11.5,
-                                      fontWeight: FontWeight.w500,
-                                      color: Color(0xFF64748B),
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                      if (fee > 0 || actionLabel != null) ...[
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            if (fee > 0)
-                              Text(
-                                'From ₹${fee.toInt()}',
-                                style: const TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w800,
+                                  Icons.verified_rounded,
+                                  size: 16,
                                   color: Color(0xFF0891B2),
                                 ),
-                              )
-                            else
-                              const SizedBox.shrink(),
-                            InkWell(
-                              borderRadius: BorderRadius.circular(10),
-                              onTap: onBookTap ??
-                                  onTap ??
-                                  () => context.push(
-                                        '/doctor/${doctor.slug}',
-                                        extra: doctor,
-                                      ),
-                              child: Container(
+                              ],
+                              if (isSelected) ...[
+                                const SizedBox(width: 6),
+                                const Icon(
+                                  LucideIcons.circleCheck,
+                                  size: 17,
+                                  color: Color(0xFF0891B2),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            doctor.specialty,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0E7490),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Container(
                                 padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 5,
+                                  horizontal: 7,
+                                  vertical: 3,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: (isSelected || onBookTap != null)
-                                      ? const Color(0xFF0891B2)
-                                      : const Color(0xFFEBF8FA),
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  actionLabel ??
-                                      (isSelected
-                                          ? 'Selected'
-                                          : (onBookTap != null
-                                              ? 'Book Now'
-                                              : 'View & Book')),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w700,
-                                    color: (isSelected || onBookTap != null)
-                                        ? Colors.white
-                                        : const Color(0xFF0E7490),
+                                  color: const Color(0xFFFFFBEB),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(
+                                    color: const Color(0xFFFEF3C7),
                                   ),
                                 ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.star_rounded,
+                                      size: 14,
+                                      color: Color(0xFFF59E0B),
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      doctor.ratingDisplay,
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: Color(0xFFD97706),
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
+                              if (doctor.experienceYears > 0) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  '${doctor.experienceYears}+ yrs',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF475569),
+                                  ),
+                                ),
+                              ],
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      LucideIcons.mapPin,
+                                      size: 12,
+                                      color: Color(0xFF94A3B8),
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Flexible(
+                                      child: Text(
+                                        doctor.distanceDisplay,
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w500,
+                                          color: Color(0xFF64748B),
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 11),
+                Container(height: 1, color: const Color(0xFFF1F5F9)),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (fee > 0) ...[
+                          Text(
+                            '₹${fee.toInt()}',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: Color(0xFF0F172A),
                             ),
-                          ],
-                        ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        if (doctor.homeVisitsEnabled)
+                          _ModeDot(
+                            icon: LucideIcons.home,
+                            label: 'Home',
+                          ),
+                        if (doctor.homeVisitsEnabled &&
+                            doctor.onlineVisitsEnabled)
+                          const SizedBox(width: 4),
+                        if (doctor.onlineVisitsEnabled)
+                          _ModeDot(
+                            icon: LucideIcons.video,
+                            label: 'Video',
+                          ),
                       ],
-                    ],
-                  ),
+                    ),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: onBookTap ??
+                          onTap ??
+                          () => context.push(
+                                '/doctor/${doctor.slug}',
+                                extra: doctor,
+                              ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: (isSelected || onBookTap != null)
+                              ? const LinearGradient(
+                                  colors: [
+                                    Color(0xFF0D9488),
+                                    Color(0xFF0891B2),
+                                  ],
+                                )
+                              : null,
+                          color: (isSelected || onBookTap != null)
+                              ? null
+                              : const Color(0xFFEBF8FA),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          actionLabel ??
+                              (isSelected
+                                  ? 'Selected'
+                                  : (onBookTap != null
+                                      ? 'Book Now'
+                                      : 'View & Book')),
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: (isSelected || onBookTap != null)
+                                ? Colors.white
+                                : const Color(0xFF0E7490),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ModeDot extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _ModeDot({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(7),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11, color: const Color(0xFF0891B2)),
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF475569),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -370,7 +444,7 @@ class DoctorSliderCard extends StatelessWidget {
     final fee = doctor.startingFee;
 
     return SizedBox(
-      width: 224,
+      width: 236,
       child: FluidPressable(
         onTap: onTap ??
             () => context.push('/doctor/${doctor.slug}', extra: doctor),
@@ -381,7 +455,7 @@ class DoctorSliderCard extends StatelessWidget {
             border: Border.all(color: const Color(0xFFE2E8F0)),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x0D0F172A),
+                color: Color(0x0E0F172A),
                 blurRadius: 16,
                 offset: Offset(0, 6),
               ),
@@ -397,8 +471,8 @@ class DoctorSliderCard extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
                     child: DoctorPortraitImage(
                       photo: doctor.photo,
-                      width: double.infinity,
-                      height: 118,
+                      width: 214,
+                      height: 126,
                       borderRadius: 16,
                     ),
                   ),
@@ -411,7 +485,7 @@ class DoctorSliderCard extends StatelessWidget {
                         vertical: 3.5,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.94),
+                        color: Colors.white.withValues(alpha: 0.95),
                         borderRadius: BorderRadius.circular(10),
                         boxShadow: const [
                           BoxShadow(
@@ -492,7 +566,7 @@ class DoctorSliderCard extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 15,
+                              fontSize: 15.5,
                               fontWeight: FontWeight.w800,
                               color: Color(0xFF0F172A),
                               letterSpacing: -0.2,
@@ -505,8 +579,8 @@ class DoctorSliderCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF64748B),
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0E7490),
                             ),
                           ),
                         ],
@@ -553,15 +627,15 @@ class DoctorSliderCard extends StatelessWidget {
                           Text(
                             fee > 0 ? '₹${fee.toInt()}' : 'Book Visit',
                             style: const TextStyle(
-                              fontSize: 14,
+                              fontSize: 15,
                               fontWeight: FontWeight.w800,
-                              color: Color(0xFF0891B2),
+                              color: Color(0xFF0F172A),
                             ),
                           ),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 5,
+                              horizontal: 12,
+                              vertical: 6,
                             ),
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
@@ -572,7 +646,7 @@ class DoctorSliderCard extends StatelessWidget {
                             child: const Text(
                               'Book',
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: 11.5,
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white,
                               ),
