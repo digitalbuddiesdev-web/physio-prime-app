@@ -939,7 +939,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     // Render top real doctors in an attractive horizontal slider
                     final displayDoctors = doctors.take(6).toList();
                     return SizedBox(
-                      height: 254,
+                      height: 286,
                       child: ListView.separated(
                         scrollDirection: Axis.horizontal,
                         physics: const BouncingScrollPhysics(),

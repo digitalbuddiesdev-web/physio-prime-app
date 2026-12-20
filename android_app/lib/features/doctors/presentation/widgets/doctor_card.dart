@@ -155,7 +155,7 @@ class DoctorCard extends StatelessWidget {
           onTap: onTap ??
               () => context.push('/doctor/${doctor.slug}', extra: doctor),
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(15),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -163,17 +163,17 @@ class DoctorCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(2),
+                      padding: const EdgeInsets.all(2.5),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF0FDFA),
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(20),
                         border: Border.all(color: const Color(0xFFCCFBF1)),
                       ),
                       child: DoctorPortraitImage(
                         photo: doctor.photo,
-                        width: 82,
-                        height: 90,
-                        borderRadius: 16,
+                        width: 104,
+                        height: 114,
+                        borderRadius: 18,
                       ),
                     ),
                     const SizedBox(width: 14),
@@ -444,7 +444,7 @@ class DoctorSliderCard extends StatelessWidget {
     final fee = doctor.startingFee;
 
     return SizedBox(
-      width: 236,
+      width: 256,
       child: FluidPressable(
         onTap: onTap ??
             () => context.push('/doctor/${doctor.slug}', extra: doctor),
@@ -471,9 +471,9 @@ class DoctorSliderCard extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
                     child: DoctorPortraitImage(
                       photo: doctor.photo,
-                      width: 214,
-                      height: 126,
-                      borderRadius: 16,
+                      width: 234,
+                      height: 154,
+                      borderRadius: 18,
                     ),
                   ),
                   Positioned(
